@@ -36,6 +36,8 @@ const SPA_ROUTES = new Set([
   '/weekly/002/',
   '/weekly/003',
   '/weekly/003/',
+  '/weekly/004',
+  '/weekly/004/',
   '/blog',
   '/blog/',
   '/privacy',

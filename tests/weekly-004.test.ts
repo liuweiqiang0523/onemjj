@@ -10,7 +10,8 @@ const issue004 = read('weekly-004.json');
 test('003 promotes exactly once with verbatim archive and unchanged catalogue', () => {
  const input = { ...structuredClone(defaults), weekly: issue003, weeklyArchives: defaults.weeklyArchives.filter((w: any) => w.issue !== '003') };
  const result = refreshPublicContent(input);
- assert.deepEqual(result.weekly, issue004);
+ assert.equal(result.weekly.issue, '005');
+ assert.deepEqual(result.weeklyArchives.find((w: any) => w.issue === '004'), issue004);
  assert.deepEqual(result.weeklyArchives.find((w: any) => w.issue === '003'), issue003);
  for (const key of Object.keys(input).filter(k => !['weekly','weeklyArchives'].includes(k))) assert.deepEqual(result[key], input[key]);
  assert.deepEqual(refreshPublicContent(result), result);

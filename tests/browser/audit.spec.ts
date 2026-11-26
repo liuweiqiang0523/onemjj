@@ -27,7 +27,7 @@ test('all article code blocks preserve every copied character on mobile',async({
 });
 test('client rejects corrupt API data and migrates known old KV commands',async({page})=>{
  await page.route('**/api/data',route=>route.fulfill({json:{...data,weekly:{...data.weekly,date:42}}}));
- await page.goto('/weekly/');await expect(page.locator('.weekly header')).toContainText('ISSUE 004');
+ await page.goto('/weekly/');await expect(page.locator('.weekly header')).toContainText('ISSUE 005');
  const old=structuredClone(data);old.tools[4].commands[1]='docker compose logs --tail=80 <service>';old.tools[4].commands.push('echo custom');
  await page.unroute('**/api/data');await page.route('**/api/data',route=>route.fulfill({json:old}));
  await page.goto('/tools/media/');
