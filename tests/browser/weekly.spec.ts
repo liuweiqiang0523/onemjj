@@ -11,6 +11,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.getByRole('link',{name:'第005期归档 · 2026-11-26 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 005');
+ await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第004期归档 · 2026-11-06 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 004');
  await expect(page.locator('.weekly')).toContainText('共享记忆');
