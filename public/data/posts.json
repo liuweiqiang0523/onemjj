@@ -1,5 +1,23 @@
 [
   {
+    "slug": "teledeck-sumplus-video-recap",
+    "title": "TeleDeck 的 SumPlus 如何把整期群聊摘要剪成一条视频",
+    "excerpt": "纸船和风筝各生成了 6 秒动画，剪出来的群聊回顾有 31 秒。用两件小事讲讲 SumPlus 怎么安排分镜、保留未决问题，再把带中文字幕的整期视频回复到海报下面。",
+    "date": "2026-12-15",
+    "category": "工程笔记",
+    "tags": [
+      "Telegram",
+      "TeleDeck",
+      "FFmpeg",
+      "Magpie"
+    ],
+    "readMinutes": 3,
+    "content": "测试时，我给 SumPlus 写了两件小事。第一件是红纸船穿过石拱桥，第二件是风筝换了尾巴，终于飞起来了。视频模型先交回了风筝的片段。打开成片，先看到的还是纸船。风筝升空后，字幕还留着那句没讨论完的话——明天的风力还够吗？\n\n这条视频长 31 秒。拿到两段各 6 秒的素材之后，剩下的时间用来讲清楚事情的来龙去脉，给读字幕的人留点时间。\n\n## 从海报下面点开回顾\n\n在 Telegram 群里发一条 `.sum 24h`，TeleDeck 的 SumPlus 会整理过去一天的讨论。开启图片和视频后，群里先收到摘要和海报。等 Telegram 返回海报的消息编号，后台才开始生成视频。剪好后，SumPlus 把一条 MP4 直接回复到那张海报下面。\n\n这样即使模型还在排队，也可以先看文字。翻回几天前的海报，顺着回复就能找到同一期的视频。\n\n## 先给事件编号，再让模型开工\n\n我沿用了摘要里已经排好的顺序。每个重点话题分到一个编号，事情的起因、进展、分歧和结果放在一起。模型用微缩黏土动画表现物件和环境的变化，具体结论交给中文字幕。像风筝那一段，今天试飞成功了，明天能不能飞还得看天气。这两句话都要留着。\n\n同一期最多同时生成两个片段。哪个先完成，就先按编号存到本地。等素材齐了，FFmpeg 按编号逐章合成。某个片段生成失败时，这一章用摘要原文做成文字卡，后面的事件照常接上。\n\n速览、亮点、金句和待办也按摘要顺序穿插进来。发言榜和复读统计留在图文里。字幕长了会分页，画面随阅读时间延长，所以每期时长都可能不同。当前成片是 1280 × 720 的无声视频，在群里静音播放也能看完。\n\n## 在自己的 TeleDeck 上开启\n\n我这次用的是 Seedance 2.0 Mini。TeleDeck 和 Magpie 在同一台机器上，TeleDeck 通过内网访问 Magpie，再由网关把生成任务交给上游。视频沿用海报主线路的 `SUMPLUS_IMAGE_BASE_URL` 和 `SUMPLUS_IMAGE_API_KEY`，另用 `SUMPLUS_VIDEO_MODEL` 指定视频模型。网关需要支持 `/v1/videos` 的任务创建、进度查询和成片下载。\n\n让环境变量生效后，在 Telegram 里依次发送下面四条命令，每条单独发送。\n\n```text\n.sum image on\n.sum video on\n.sum info\n.sum 24h\n```\n\n视频开关默认关闭，开启后对所有群生效。按常规摘要的格式，五个重点话题会提交五次生成请求，上游会收到各话题的摘要内容。想停用视频，发 `.sum video off` 即可。\n\n## 怎么验证一条回顾讲全了\n\n我用上面的虚构场景跑了真实视频生成，逐段检查了纸船和风筝的顺序、那句悬而未决的问题和最后的待办。再用模拟的 Telegram 客户端回放发送流程，确认两次生成最终只对应海报下的一条视频回复。\n\n复查代码时可以从 TeleDeck 的提交 `7d5e4a7` 看起。章节拆分在 `video-scenes.ts`，任务调度在 `video.ts`，字幕分页和拼接在 `video-compose.ts`。",
+    "origin": "https://blog.onemjj.com/posts/teledeck-sumplus-video-recap",
+    "sourceUpdatedAt": "2026-12-15 18:02:12",
+    "syncManaged": true
+  },
+  {
     "slug": "keeping-ai-model-catalogs-in-sync",
     "title": "Magpie 模型目录同步实践",
     "excerpt": "Magpie 已经能调用新模型，Codex 原对话里却看不到。我用同一条对话做了两次验证，再逐项检查 14 个新模型在各客户端的同步结果。",
