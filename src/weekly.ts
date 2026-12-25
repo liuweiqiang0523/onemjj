@@ -3,6 +3,7 @@ import latest from './weekly-003.json';
 import issue004 from './weekly-004.json';
 import issue005 from './weekly-005.json';
 import issue006 from './weekly-006.json';
+import issue012 from './weekly-012.json';
 import issue011 from './weekly-011.json';
 import issue010 from './weekly-010.json';
 import issue009 from './weekly-009.json';
@@ -88,6 +89,13 @@ export function promoteWeekly<T extends Record<string, any>>(data: T): T {
    weeklyArchives: archives.some((a: Weekly) => a.issue === '010') ? archives : [...archives, structuredClone(data.weekly)],
   });
  }
+ if (equal(data.weekly, issue011)) {
+  const archives = data.weeklyArchives ?? [];
+  Object.assign(data, {
+   weekly: structuredClone(issue012),
+   weeklyArchives: archives.some((a: Weekly) => a.issue === '011') ? archives : [...archives, structuredClone(data.weekly)],
+  });
+ }
  return data;
 }
 
@@ -104,6 +112,7 @@ export function weeklyForPath(data: SiteData, path: string): Weekly | undefined 
  if (clean === '/weekly/008') return data.weeklyArchives?.find(w => w.issue === '008') ?? (current?.issue === '008' ? currentPaper : issue008);
  if (clean === '/weekly/009') return data.weeklyArchives?.find(w => w.issue === '009') ?? (current?.issue === '009' ? currentPaper : issue009);
  if (clean === '/weekly/010') return data.weeklyArchives?.find(w => w.issue === '010') ?? (current?.issue === '010' ? currentPaper : issue010);
+ if (clean === '/weekly/011') return data.weeklyArchives?.find(w => w.issue === '011') ?? (current?.issue === '011' ? currentPaper : issue011);
  if (clean === '/weekly/003') return data.weeklyArchives?.find(w => w.issue === '003') ?? (current?.issue === '003' ? currentPaper : latest);
  return undefined;
 }
@@ -112,7 +121,7 @@ const esc = (v: unknown) => String(v ?? '').replaceAll('&', '&amp;').replaceAll(
 export function renderWeeklyPaper(data: SiteData, path: string): string {
  const w = weeklyForPath(data, path);
  if (!w) return '<section class="empty glass"><h1>404 · 小报未找到</h1><a href="/weekly/" data-route>返回最新一期</a></section>';
- const archived = /^\/weekly\/(002|003|004|005|006|007|008|009|010)\/?$/.test(path);
+ const archived = /^\/weekly\/(002|003|004|005|006|007|008|009|010|011)\/?$/.test(path);
  return `<section class="weekly">
  <header><div><span class="issue-label">ONE MJJ WEEKLY</span><h1>OneMJJ 小报</h1><p>工具、选型与低维护生存手册。</p></div><code>ISSUE ${esc(w.issue)}<br/><time datetime="${esc(w.date)}">${esc(w.date.replaceAll('-', '.'))}</time></code></header>
  ${w.archiveNotice ? `<p class="archive-notice">${esc(w.archiveNotice)}${w.updated ? ` 本次仅修正文案；最后更新：${esc(w.updated)}，未重新实测历史优惠或服务状态。` : ''}</p>` : `<p>本期发布：${esc(w.date)} · 实用选型与验收，不提供实时优惠或行情。</p>`}
@@ -121,6 +130,6 @@ export function renderWeeklyPaper(data: SiteData, path: string): string {
  ${w.tools ? `<div class="grid tools-grid paper">${w.tools.map(t => `<a class="tool-card" href="/tools/${encodeURIComponent(t.id)}/" data-route><span class="tool-icon">${esc(t.icon)}</span><span class="tool-name">${esc(t.name)}</span><small>${esc(t.desc)}</small>${t.badge ? `<em>${esc(t.badge)}</em>` : ''}</a>`).join('')}</div>` : ''}
  ${w.notes ? `<div class="notes">${w.notes.map(n => `<details class="note-card"><summary><span>${esc(n.tag)}</span><h3>${esc(n.title)}</h3></summary><div class="note-body">${n.body.split('\n').map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}</div></details>`).join('')}</div>` : ''}
  ${w.links ? `<p>${w.links.map(l => `<a href="${esc(l.url)}"${l.url.startsWith('/') ? ' data-route' : ' target="_blank" rel="noopener noreferrer"'}>${esc(l.label)}</a>`).join(' · ')}</p>` : ''}
- <nav aria-label="小报归档">${archived ? '<a href="/weekly/" data-route>返回最新一期 →</a>' : '<a href="/weekly/010/" data-route>第010期归档 · 2026-12-24 →</a> · <a href="/weekly/009/" data-route>第009期归档 · 2026-12-23 →</a> · <a href="/weekly/008/" data-route>第008期归档 · 2026-12-23 →</a> · <a href="/weekly/007/" data-route>第007期归档 · 2026-12-23 →</a> · <a href="/weekly/006/" data-route>第006期归档 · 2026-12-14 →</a> · <a href="/weekly/005/" data-route>第005期归档 · 2026-11-26 →</a> · <a href="/weekly/004/" data-route>第004期归档 · 2026-11-06 →</a> · <a href="/weekly/003/" data-route>第003期归档 · 2026-10-07 →</a> · <a href="/weekly/002/" data-route>第002期归档 · 2026-08-06 →</a>'} · <a href="/" data-route>返回首页</a></nav>
+ <nav aria-label="小报归档">${archived ? '<a href="/weekly/" data-route>返回最新一期 →</a>' : '<a href="/weekly/011/" data-route>第011期归档 · 2026-12-24 →</a> · <a href="/weekly/010/" data-route>第010期归档 · 2026-12-24 →</a> · <a href="/weekly/009/" data-route>第009期归档 · 2026-12-23 →</a> · <a href="/weekly/008/" data-route>第008期归档 · 2026-12-23 →</a> · <a href="/weekly/007/" data-route>第007期归档 · 2026-12-23 →</a> · <a href="/weekly/006/" data-route>第006期归档 · 2026-12-14 →</a> · <a href="/weekly/005/" data-route>第005期归档 · 2026-11-26 →</a> · <a href="/weekly/004/" data-route>第004期归档 · 2026-11-06 →</a> · <a href="/weekly/003/" data-route>第003期归档 · 2026-10-07 →</a> · <a href="/weekly/002/" data-route>第002期归档 · 2026-08-06 →</a>'} · <a href="/" data-route>返回首页</a></nav>
  </section>`;
 }
