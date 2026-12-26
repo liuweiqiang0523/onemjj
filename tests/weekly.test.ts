@@ -11,13 +11,14 @@ import { onRequestGet } from '../functions/api/data.ts';
 test('latest and archived SSR, API and whitelist preserve issue-specific content', async () => {
  const env = { ONEMJJ_CONFIG: { get: async () => JSON.stringify(snapshot) }, ASSETS: { fetch: async (url: URL) => new Response(url.pathname === '/index.html' ? '<title>site</title><link rel="canonical" href="https://onemjj.com/"><div id="app"></div>' : '[]') } };
  const api = await (await onRequestGet({env, request: new Request('https://onemjj.com/api/data')})).json();
- assert.equal(api.weekly.issue, '012');
- for (const [path, issue] of [['/weekly/', '012'], ['/weekly/011/', '011'], ['/weekly/010/', '010'], ['/weekly/009/', '009'], ['/weekly/008/', '008'], ['/weekly/007/', '007'], ['/weekly/006/', '006'], ['/weekly/005/', '005'], ['/weekly/004/', '004'], ['/weekly/003/', '003'], ['/weekly/002/', '002'], ['/weekly/002', '002']]) {
+ assert.equal(api.weekly.issue, '013');
+ for (const [path, issue] of [['/weekly/', '013'], ['/weekly/012/', '012'], ['/weekly/012', '012'], ['/weekly/011/', '011'], ['/weekly/010/', '010'], ['/weekly/009/', '009'], ['/weekly/008/', '008'], ['/weekly/007/', '007'], ['/weekly/006/', '006'], ['/weekly/005/', '005'], ['/weekly/004/', '004'], ['/weekly/003/', '003'], ['/weekly/002/', '002'], ['/weekly/002', '002']]) {
   const r = await onRequest({env, request: new Request('https://onemjj.com'+path), next: async () => new Response('static')});
   assert.equal(r.status, 200);
   const html = await r.text(); assert.ok(html.includes('ISSUE '+issue));
   assert.ok(html.includes('https://onemjj.com'+path.replace(/\/+$/, '')+'/'));
   if (issue === '002') { assert.ok(html.includes(original.headlineBody)); for (const n of notes) assert.ok(html.includes(n.title)); assert.ok(html.includes('2026-08-06')); }
+  else if (issue === '013') { assert.ok(html.includes('断点')); assert.ok(html.includes('/blog/teledeck-restore-and-backfill/')); }
   else if (issue === '012') { assert.ok(html.includes('4:3')); assert.ok(html.includes('第五条')); assert.ok(html.includes('/blog/teledeck-sum-poster-4-3/')); }
   else if (issue === '011') { assert.ok(html.includes('木桥')); assert.ok(html.includes('推车测试')); }
   else if (issue === '010') { assert.ok(html.includes('票价')); assert.ok(html.includes('1536×1024')); }
@@ -49,8 +50,8 @@ const { tools, notes, ...original } = archive;
 const snapshot = { ...structuredClone(data), weekly: original, tools: [...tools, ...data.tools.slice(8)], notes, weeklyArchives: [] };
 test('known KV 002 promotes once, snapshots full original issue and leaves unrelated data alone', () => {
  const updated = refreshPublicContent(snapshot);
- assert.equal(updated.weekly.issue, '012');
- assert.equal(updated.weekly.date, '2026-12-26');
+ assert.equal(updated.weekly.issue, '013');
+ assert.equal(updated.weekly.date, '2026-12-27');
  assert.deepEqual(updated.weeklyArchives[0], { ...original, tools: snapshot.tools.slice(0, 8), notes: snapshot.notes });
  for (const key of ['tools', 'scripts', 'notes', 'heroLinks']) assert.deepEqual(updated[key], snapshot[key]);
  assert.deepEqual(refreshPublicContent(updated), updated);

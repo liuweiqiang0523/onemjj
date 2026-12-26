@@ -2,16 +2,23 @@ import { test, expect } from './fixtures';
 import { readFileSync } from 'node:fs';
 const legacy = JSON.parse(readFileSync(new URL('../../src/weekly-002.json', import.meta.url), 'utf8'));
 for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wizard at ${width}px`, async ({ page }) => {
- // This round trip now visits ten archives before opening the wizard.
+ // This round trip now visits eleven archives before opening the wizard.
  test.setTimeout(60000);
  await page.setViewportSize({width,height:900});
  await page.goto('/');
  await page.getByRole('link',{name:'小报',exact:true}).click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 013');
+ await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-27');
+ await expect(page.locator('.headline')).toContainText('断点');
+ await page.getByRole('link',{name:'TeleDeck 恢复回滚与断点补转 →'}).click();
+ await expect(page.locator('.post-body')).toContainText('连续处理完的位置');
+ await page.goBack();
+ await page.getByRole('link',{name:'第012期归档 · 2026-12-26 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 012');
- await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-26');
  await expect(page.locator('.weekly')).toContainText('群聊总结');
  await expect(page.locator('.weekly')).toContainText('4:3');
  await expect(page.locator('.weekly')).toContainText('第五条');
+ await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第011期归档 · 2026-12-24 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 011');
  await expect(page.locator('.weekly')).toContainText('木桥');
@@ -59,9 +66,9 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  }
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
- await expect(page.locator('.weekly header')).toContainText('ISSUE 012');
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 013');
  await page.getByRole('link',{name:'打开自托管方案向导 →'}).click();
  await expect(page).toHaveURL(/\/solutions\/$/);
- await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 012');
+ await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 013');
  await page.goto('/weekly/999/'); await expect(page.locator('h1')).toContainText(/404|这页不存在/);
 });
