@@ -1,5 +1,23 @@
 [
   {
+    "slug": "teledeck-npm-audit",
+    "title": "TeleDeck 开发依赖告警修复",
+    "excerpt": "TeleDeck 的 npm audit 报出 7 项中危、1 项严重，追到依赖树上，只有两个包直接命中安全公告。沿着 ESLint 和 typescript-eslint 两条依赖链升级后，全量审计归零，生产依赖树和升级前一致。",
+    "date": "2026-12-27",
+    "category": "技术",
+    "tags": [
+      "TeleDeck",
+      "npm",
+      "依赖管理",
+      "ESLint"
+    ],
+    "readMinutes": 3,
+    "content": "在 TeleDeck 根目录跑 `npm audit`，结果是 7 项中危、1 项严重。用同一份锁文件再跑一次 `npm audit --omit=dev`，结果是 0。我先查了那项严重告警，发现它来自 ESLint 用来启动子进程的 `cross-spawn`。顺着依赖树查下去，8 项告警最终只落在两个包上。\n\n## 8 项告警怎么算出来的\n\n看 `npm audit --json` 时，我先数 `vulnerabilities` 下的包名，再看每个包的 `via`。遇到公告对象就记下公告编号，遇到包名就顺着依赖关系继续查。同一个公告可能影响多个上层包，同一个包也可能同时命中多条公告。\n\n- `minimatch` 命中两条中危公告，分别涉及匹配时的资源消耗和转义后的匹配偏差。它自己算 1 项，依赖链上受影响的 6 个 typescript-eslint 相关包也各算 1 项，合计 **7 项中危**。\n- `cross-spawn` 命中三条 Windows 命令和参数处理公告，其中一条严重、两条高危。npm 按这个包的最高等级统计，合计 **1 项严重**。\n\n所以，按受影响的包名数是 8 项，按公告编号去重是 5 条，直接命中公告的包有 2 个。\n\n## 找到项目里该升级的包\n\n我用下面几条命令查引入路径。一个包可以在依赖树里出现多次，尤其要看清命中公告的那一份装在哪里。\n\n```sh\nnpm explain cross-spawn\nnpm explain minimatch\nnpm ls --omit=dev --all\n```\n\n这次两条路径都通向开发工具。生产依赖审计是 0，开发机和持续集成环境仍会运行这些工具，所以我沿着各自的依赖链处理。\n\n- ESLint 保持在 `9.39.5`，更新锁文件里它使用的 `cross-spawn`，版本从 `7.0.6` 升到 `7.1.2`。\n- 将 typescript-eslint 系列从 `8.72.1` 一起升级到 `8.73.0`。再检查锁文件，这条链里嵌套的 `minimatch` 已从 `10.2.6` 升到 `11.0.28`。\n\n最后只有 `package.json` 和 `package-lock.json` 两个文件发生变化。把升级前后的生产依赖树展开，对比包名、版本和层级，结果完全一致。单看两次审计都是 0，无法判断依赖版本有没有变。\n\n## 换个干净目录再装一次\n\n我在隔离的 Node 24 环境里用 `npm ci` 按锁文件重新安装，再跑全量和生产两次审计。这样可以验证其他环境拿到这份锁文件后，能否装出同样的依赖树。\n\n全量审计从 8 项降到 0，生产依赖审计前后都是 0。代码检查、类型检查、编译和两种镜像的冒烟测试都通过了。\n\n本地测试通过 **933/933**。云端两项 CI 检查都成功，测试明细是 932 项通过、0 项失败、1 项跳过。差的那一项需要 `ffmpeg`，云端环境缺少这个工具，我在本地确认了这项测试通过。\n\n安装时仍能看到 ESLint 9 和 `prebuild-install` 的弃用提示。这两项留给后续维护。本次只完成了依赖修复和验证，未部署到生产环境。\n\n## GitHub 安全公告\n\n- minimatch 的资源消耗和转义问题见 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)、[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)。\n- cross-spawn 的 Windows 问题见 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)、[GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)、[GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)。",
+    "origin": "https://blog.onemjj.com/posts/teledeck-npm-audit",
+    "sourceUpdatedAt": "2026-12-27 02:20:42",
+    "syncManaged": true
+  },
+  {
     "slug": "teledeck-restore-and-backfill",
     "title": "TeleDeck 恢复回滚与断点补转",
     "excerpt": "第 10 条没转成功，第 11 条已经到了，重启后该从哪里接着转？TeleDeck 现在把断点停在缺口前，只重试尚未确认的目标。恢复备份和生成摘要时，我也给容易误判成功的步骤补了检查。",

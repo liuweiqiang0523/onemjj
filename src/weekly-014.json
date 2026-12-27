@@ -1,0 +1,27 @@
+{
+  "issue": "014",
+  "date": "2026-12-27",
+  "headlineTag": "工程小报 · TeleDeck",
+  "headlineTitle": "npm 报了 8 项，为什么只查到两个包？",
+  "headlineBody": "TeleDeck 的全量审计报出 7 项中危、1 项严重。用同一份锁文件跑 npm audit --omit=dev，结果是 0。两次审计的差别指向了开发工具。",
+  "sections": [
+    {
+      "title": "一条依赖链占了 7 项",
+      "body": "minimatch 命中两条中危公告，连同依赖它的 6 个 typescript-eslint 相关包，合计 7 项。cross-spawn 命中三条 Windows 公告，按最高等级记 1 项严重。把公告编号去重，合计 5 条。"
+    },
+    {
+      "title": "从哪一级开始升级",
+      "body": "用 npm explain 查清谁引入了这两个包。ESLint 保持在 9.39.5，锁文件里的 cross-spawn 升到 7.1.2。typescript-eslint 系列升到 8.73.0 后，嵌套的 minimatch 也升到了 11.0.28。"
+    },
+    {
+      "title": "云端少跑的那一项",
+      "body": "在干净的 Node 24 环境里重新安装后，全量审计归零，生产依赖树与升级前一致。云端通过 932 项，缺少 ffmpeg 跳过 1 项。本地补齐了这项验证，933 项全部通过。"
+    }
+  ],
+  "links": [
+    {
+      "label": "TeleDeck 开发依赖告警修复 →",
+      "url": "/blog/teledeck-npm-audit/"
+    }
+  ]
+}

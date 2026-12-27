@@ -28,6 +28,8 @@ function inline(text: string): string {
     return `\u0000${codes.length - 1}\u0000`;
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Link only advisory IDs whose label and GitHub destination agree.
+  out = out.replace(/\[(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\]\((https:\/\/github\.com\/advisories\/\1)\)/g, '<a href="$2">$1</a>');
   return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);
 }
 
