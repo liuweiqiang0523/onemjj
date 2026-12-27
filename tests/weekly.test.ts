@@ -49,6 +49,33 @@ const data = JSON.parse(readFileSync(new URL('../src/default-data.json', import.
 const archive = JSON.parse(readFileSync(new URL('../src/weekly-002.json', import.meta.url), 'utf8'));
 const { tools, notes, ...original } = archive;
 const snapshot = { ...structuredClone(data), weekly: original, tools: [...tools, ...data.tools.slice(8)], notes, weeklyArchives: [] };
+test('Arena migration changes only the known link in the AI tool and issue 002', async () => {
+ const stored = structuredClone(snapshot);
+ const oldURL = 'https://lmarena.ai/';
+ const findLink = (tools: any[]) => tools.find(t => t.id === 'ai-api').links.find((l: any) => l.label === 'LM Arena');
+ const link = findLink(stored.tools);
+ assert.equal(link.url, 'https://arena.ai/');
+ assert.equal(findLink(archive.tools).url, link.url);
+ assert.equal(findLink(data.weeklyArchives[0].tools).url, link.url);
+ link.url = oldURL;
+ const custom = { ...link, note: '自定义入口' };
+ stored.tools.find((t: any) => t.id === 'ai-api').links.push(custom, { ...link, url: oldURL + 'other' });
+ stored.tools[0].links.push({ ...link });
+ const expected = structuredClone(stored);
+ findLink(expected.tools).url = 'https://arena.ai/';
+ const env = { ONEMJJ_CONFIG: { get: async () => JSON.stringify(stored) }, ASSETS: { fetch: async () => new Response('<div id="app"></div>') } };
+ const api = await (await onRequestGet({ env, request: new Request('https://onemjj.com/api/data') })).json();
+ assert.deepEqual(api, refreshPublicContent(expected));
+ assert.equal(findLink(api.weeklyArchives[0].tools).url, 'https://arena.ai/');
+ assert.equal(link.url, oldURL);
+ const saved = structuredClone(api);
+ findLink(saved.weeklyArchives[0].tools).url = oldURL;
+ assert.deepEqual(refreshPublicContent(saved), api);
+ assert.deepEqual(refreshPublicContent(api), api);
+ const page = await onRequest({ env, request: new Request('https://onemjj.com/tools/ai-api/'), next: async () => new Response('static') });
+ assert.match(await page.text(), /href="https:\/\/arena\.ai\/"/);
+});
+
 test('known KV 002 promotes once, snapshots full original issue and leaves unrelated data alone', () => {
  const updated = refreshPublicContent(snapshot);
  assert.equal(updated.weekly.issue, '014');

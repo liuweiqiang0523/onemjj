@@ -18,14 +18,21 @@ export function refreshPublicContent<T extends Record<string, any>>(input: T): T
  }
  const commands = migrations.commands as Record<string, string>;
  const bodies = migrations.bodies as Record<string, string>;
- const migrateTools = (tools: any[] = []) => {
+ const migrateTools = (tools: any[] = [], issue?: string) => {
   for (const tool of tools) {
+   if ((!issue || issue === '002') && tool.id === 'ai-api') {
+    for (const link of tool.links ?? []) {
+     if (link.label === 'LM Arena' && link.url === 'https://lmarena.ai/' && link.note === '模型效果参考') {
+      link.url = 'https://arena.ai/';
+     }
+    }
+   }
    if (bodies[tool.body]) tool.body = bodies[tool.body];
    if (tool.commands) tool.commands = tool.commands.map((c: string) => commands[c] ?? c);
   }
  };
  migrateTools(data.tools);
- for (const w of [data.weekly, ...(data.weeklyArchives ?? [])]) if (w) migrateTools(w.tools);
+ for (const w of [data.weekly, ...(data.weeklyArchives ?? [])]) if (w) migrateTools(w.tools, w.issue);
  for (const script of data.scripts ?? []) script.cmd = commands[script.cmd] ?? script.cmd;
  return data;
 }
