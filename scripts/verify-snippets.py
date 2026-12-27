@@ -40,9 +40,19 @@ for post in posts:
     for i, match in enumerate(re.finditer(r'```([^\n]*)\n(.*?)\n```', post['content'], re.S)):
         kind, content = match.groups()
         location = post['slug'] + f'/fence/{i}'
-        if kind == 'bash': shell(content, location)
+        if kind == 'bash':
+            # Quote the documented launchd placeholder only for syntax checking.
+            if (post['slug'] == 'cloudflare-tunnel-security-upgrade'
+                    and content == 'launchctl kickstart -k gui/$(id -u)/<现有服务标签>'):
+                content = content.replace('<现有服务标签>', shlex.quote('<现有服务标签>'))
+            shell(content, location)
         elif kind == 'toml': tomllib.loads(content)
-        elif kind == 'json': json.loads(content)
+        elif kind == 'json':
+            # This example shows a single configuration member, including its key.
+            if (post['slug'] == 'gateway-basic-auth-without-login'
+                    and content == '"basic_auth_file": "<key>-cf.htpasswd"'):
+                content = '{' + content + '}'
+            json.loads(content)
         elif kind == 'yaml':
             result = subprocess.run(['ruby', '-ryaml', '-e', 'YAML.safe_load(STDIN.read)'], input=content, text=True, capture_output=True)
             assert result.returncode == 0, (location, result.stderr)

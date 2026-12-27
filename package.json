@@ -16,7 +16,7 @@
   "dependencies": {
     "@vitejs/plugin-basic-ssl": "latest",
     "typescript": "latest",
-    "vite": "latest"
+    "vite": "8.1.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
