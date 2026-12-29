@@ -2,19 +2,27 @@ import { test, expect } from './fixtures';
 import { readFileSync } from 'node:fs';
 const legacy = JSON.parse(readFileSync(new URL('../../src/weekly-002.json', import.meta.url), 'utf8'));
 for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wizard at ${width}px`, async ({ page }) => {
- // This round trip now visits thirteen archives before opening the wizard.
  test.setTimeout(60000);
  await page.setViewportSize({width,height:900});
  await page.goto('/');
  await page.getByRole('link',{name:'小报',exact:true}).click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
+ await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-30');
+ await expect(page.locator('.headline')).toContainText('完整摘要');
+ await page.getByRole('link',{name:'TeleDeck 群聊日报：没图就发完整文字 →'}).click();
+ await expect(page).toHaveURL(new URL('/blog/teledeck-sumplus-poster-delivery/', page.url()).href);
+ await expect(page.locator('.post-body')).toContainText('长文照常分段');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ await page.goBack();
+ await page.getByRole('link',{name:'第015期归档 · 2026-12-27 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 015');
- await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-27');
  await expect(page.locator('.headline')).toContainText('12 张合成图');
  await page.getByRole('link',{name:'TeleDeck Quote 升级后，怎么验证图片没裁错 →'}).click();
  await expect(page).toHaveURL(/\/blog\/teledeck-quote-crop\/$/);
  await expect(page.locator('.post-body')).toContainText('12 对裁剪结果的哈希逐一相同');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.goBack();
+ await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第014期归档 · 2026-12-27 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 014');
  await expect(page.locator('.headline')).toContainText('npm audit --omit=dev');
@@ -83,9 +91,9 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  }
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
- await expect(page.locator('.weekly header')).toContainText('ISSUE 015');
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
  await page.getByRole('link',{name:'打开自托管方案向导 →'}).click();
  await expect(page).toHaveURL(/\/solutions\/$/);
- await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 015');
+ await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
  await page.goto('/weekly/999/'); await expect(page.locator('h1')).toContainText(/404|这页不存在/);
 });
