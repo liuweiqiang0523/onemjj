@@ -12,6 +12,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await page.getByRole('link',{name:'TeleDeck 群聊日报：没图就发完整文字 →'}).click();
  await expect(page).toHaveURL(new URL('/blog/teledeck-sumplus-poster-delivery/', page.url()).href);
  await expect(page.locator('.post-body')).toContainText('长文照常分段');
+ await expect(page.locator('.post-body').getByRole('link',{name:'YouAPI',exact:true})).toHaveAttribute('href','https://www.youpai.de');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.goBack();
  await page.getByRole('link',{name:'第015期归档 · 2026-12-27 →'}).click();
