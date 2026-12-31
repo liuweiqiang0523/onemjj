@@ -157,10 +157,12 @@ export function translateHtml(html: string, locale: Locale): string {
     if (translation) result = applyEntry(result, key, translation);
   }
   const prefix = LOCALE_PREFIX[locale];
-  result = result.replace(/href="(\/[^"]*)"/g, (match, href: string) => {
+  result = result.replace(/<a\b[^>]*href="(\/[^"]*)"[^>]*>/g, (match, href: string) => {
+    // Language switcher links already carry their target locale.
+    if (match.includes('hreflang=')) return match;
     if (NON_LOCALIZED_PREFIXES.some((p) => href === p.slice(0, -1) || href.startsWith(p))) return match;
     if (href === '/zh-tw' || href === '/en' || href === '/ja') return match;
-    return `href="${prefix}${href}"`;
+    return match.replace(`href="${href}"`, `href="${prefix}${href}"`);
   });
   return result;
 }

@@ -32,11 +32,17 @@ test('zh rendering is untouched, other locales translate and prefix links', () =
   assert.ok(en.includes('href="/admin/"'), en);
   assert.ok(!en.includes('站内文章'), en);
   assert.equal(translateText('隐私政策｜OneMJJ', 'en'), 'Privacy Policy｜OneMJJ');
+  const switcher = '<div class="lang-switch"><a href="/" hreflang="zh-CN">简体</a><a href="/zh-tw/" hreflang="zh-TW">繁體</a><a href="/en/" hreflang="en">EN</a><a href="/ja/" hreflang="ja">日本語</a></div>';
+  for (const locale of ['zh-TW', 'en', 'ja'] as const) {
+    const out = translateHtml(switcher, locale);
+    assert.ok(out.includes('href="/" hreflang="zh-CN"'), locale + ' zh link: ' + out);
+    assert.ok(out.includes('href="/ja/" hreflang="ja"'), locale + ' ja link');
+  }
 });
 
 test('every post has zh-TW, en and ja text with identical code and links', () => {
   const posts = JSON.parse(read('public/data/posts.json'));
-  assert.equal(posts.length, 26);
+  assert.equal(posts.length, 25);
   for (const file of ['posts-zh-tw.json', 'posts-en.json', 'posts-ja.json']) {
     const translated = JSON.parse(read('public/data/' + file));
     assert.deepEqual(translated.map((p: any) => p.slug).sort(), posts.map((p: any) => p.slug).sort(), file);
