@@ -33,7 +33,7 @@ for (const width of [1440, 768, 390, 320]) test(`console uses primary link styli
  await page.setViewportSize({ width, height: 900 });
  await page.goto('/');
  const links = page.locator('.top > div a');
- await expect(links).toHaveText(['首页', '站内文章', '小报', '控制台']);
+ await expect(links).toHaveText(['首页', '站内文章', '小报', '控制台', '简体', '繁體', 'EN', '日本語']);
  if (width <= 600) {
   const brand = await page.locator('.brand').boundingBox();
   const nav = await links.first().boundingBox();
