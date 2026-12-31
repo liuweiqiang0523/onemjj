@@ -2,6 +2,26 @@ import { test, expect } from './fixtures';
 
 const prefixes = { 'zh-CN': '', 'zh-TW': '/zh-tw', en: '/en', ja: '/ja' };
 
+test('switching languages keeps local search filters without publishing search terms', async ({ page }) => {
+  await page.goto('/en/?ref=home#tools');
+  await page.locator('[data-cat="AI"]').click();
+  await page.getByRole('searchbox').fill('SafeRelay');
+  await page.locator('.top [lang="ja"]').click();
+  await expect(page.getByRole('searchbox')).toHaveValue('SafeRelay');
+  await expect(page.locator('[data-cat="AI"]')).toHaveClass(/active/);
+  await expect(page).toHaveURL(/\/ja\/\?ref=home#tools$/);
+  await page.reload();
+  await page.locator('.post-card[href="/ja/blog/saferelay-telegram-private-chat-bot/"]').click();
+  await expect(page.locator('h1')).toContainText('SafeRelay');
+  await expect(page.locator('h1')).toContainText('トピック');
+  await page.goto('/en/tools/network/');
+  const mail = await page.locator('.feedback a[href^="mailto:"]').getAttribute('href');
+  const body = new URL(mail!).searchParams.get('body');
+  expect(body).toContain('https://onemjj.com/en/tools/network/');
+  expect(body).toContain('OneMJJ content feedback');
+  await expect(page.locator('.feedback [data-copy]')).toHaveAttribute('data-copy', body!);
+});
+
 for (const width of [320, 1440]) test(`language links preserve route, query, fragment and history at ${width}`, async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width, height: 844 });

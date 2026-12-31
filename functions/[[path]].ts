@@ -22,7 +22,7 @@ import { renderToolGuide } from '../src/tool-guides';
 import { loadPublicData } from '../src/public-data';
 import { renderVerification, renderFeedback, renderPostEvidence, renderToc } from '../src/content-evidence';
 
-import { renderLegacyArticle, legacyArticleTitle } from '../src/legacy-article';
+import { legacyCard, legacyArticleLead, renderLegacyArticle, legacyArticleTitle } from '../src/legacy-article';
 import {
   alternateLinks, canonicalUrl, languageSwitcher, localePath, hasDictionaries, localizePosts, localizeSiteData,
   localizedToolGuide, OG_LOCALE, parseLocalePath, setDictionaries, translateHtml,
@@ -387,6 +387,7 @@ ${noscriptFooter()}`;
   }
 
   if (clean === '/blog') {
+    allPosts = [...allPosts, legacyCard(locale)];
     return `<h1>OneMJJ 文章归档</h1>
 <p>自托管、Telegram 机器人、Cloudflare 边缘部署和 AI 网关的实战记录。都是自己踩过的坑，不是教程搬运。共 ${allPosts.length} 篇。</p>
 ${allPosts.length ? `<ul>${allPosts.map((p: any) => `<li><a href="/blog/${esc(p.slug)}/">${esc(p.title)}</a> — ${esc(p.excerpt ?? '')}（${esc(p.date ?? '')}，约 ${esc(p.readMinutes ?? '')} 分钟）</li>`).join('')}</ul>` : ''}
@@ -477,7 +478,7 @@ ${noscriptFooter()}`;
 <p>分类：${esc(CATEGORY_LABELS[toolMatch.category] ?? toolMatch.category)}</p>
 ${renderVerification(toolMatch)}
 ${renderToolGuide(toolMatch.id, localizedToolGuide(toolMatch.id, locale))}
-${renderFeedback(toolMatch.name, `https://onemjj.com/tools/${encodeURIComponent(toolMatch.id)}/`)}
+${renderFeedback(toolMatch.name, canonicalUrl(path, locale), locale)}
 ${links.length ? `<h2>可打开的链接</h2><ul>${links.map((l: any) => `<li><a href="${esc(l.url)}" rel="noopener noreferrer">${esc(l.label)}</a>${l.note ? ` — ${esc(l.note)}` : ''}</li>`).join('')}</ul>` : ''}
 ${cmds.length ? `<h2>命令速查</h2><ul>${cmds.map((c: string) => `<li><code>${esc(c)}</code></li>`).join('')}</ul><p>命令仅供复制，运行前请核对来源并读懂内容。</p>` : ''}
 <p><a href="/">返回 OneMJJ 首页</a></p>
@@ -503,7 +504,7 @@ ${Array.from(byCategory.entries()).map(([category, items]) => `<h3>${esc(CATEGOR
     return `<li><a href="/tools/${esc(t.id)}/">${esc(t.name)}</a> — ${esc(t.desc)}。${esc(t.body ?? '')}${links.length ? ` 收录链接：${links.map((l: any) => esc(l.label)).join('、')}。` : ''}</li>`;
   }).join('')}</ul>`).join('')}
 ${scripts.length ? `<h2>脚本速查</h2><ul>${scripts.map((s: any) => `<li>${esc(s.title)}：<code>${esc(s.cmd)}</code></li>`).join('')}</ul><p>脚本只负责复制，不会自动执行。运行前请先查看来源并读懂命令。</p>` : ''}
-${allPosts.length ? `<h2>精选实战</h2><p>人工精选，不按发布日期排名。</p><ul>${allPosts.slice(0, 3).map((p: any) => `<li><a href="/blog/${esc(p.slug)}/">${esc(p.title)}</a> — ${esc(p.excerpt ?? '')}</li>`).join('')}</ul><p><a href="/blog/">查看全部 ${allPosts.length} 篇站内文章</a></p>` : ''}
+${allPosts.length ? `<h2>精选实战</h2><p>人工精选，不按发布日期排名。</p><ul>${allPosts.slice(0, 3).map((p: any) => `<li><a href="/blog/${esc(p.slug)}/">${esc(p.title)}</a> — ${esc(p.excerpt ?? '')}</li>`).join('')}</ul><p><a href="/blog/">查看全部 ${allPosts.length + 1} 篇站内文章</a></p>` : ''}
 <h2>OneMJJ 小报</h2>
 <p>除了工具台，本站还维护一份 <a href="/weekly/">OneMJJ 小报</a>，沉淀促销观察、踩坑记录和长期维护经验。</p>
 ${noscriptFooter()}`;
@@ -543,7 +544,7 @@ function injectHead(html: string, path: string, data: any, posts: any[], locale:
     '/contact': '联系 OneMJJ：报告失效链接、内容纠错、合作与广告相关咨询的联系方式与响应时间。',
     '/privacy': 'OneMJJ 隐私政策：说明本站收集哪些信息、Cookie 与第三方广告（Google AdSense）如何使用数据，以及你可以如何选择退出个性化广告。',
     '/disclaimer': 'OneMJJ 免责声明：外部链接、脚本命令、第三方服务与广告内容的责任边界说明。',
-    [`/blog/${articleSlug}`]: 'SafeRelay 实战：用 Cloudflare Workers、KV 和 Turnstile 搭建 Telegram 私聊中转与话题工单机器人，并记录编辑同步与安全加固。',
+    [`/blog/${articleSlug}`]: legacyArticleLead,
     '/solutions': solutionsDescription,
     '/weekly': 'OneMJJ 小报：VPS、网络、自托管、脚本和低维护生存手册。',
     '/blog': 'OneMJJ 文章归档：自托管、Telegram 机器人、Cloudflare 边缘部署与 AI 网关的实战记录与踩坑笔记。',

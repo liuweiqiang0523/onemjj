@@ -5,7 +5,7 @@ import './style.css';
 import { safePublicData } from './public-data';
 import { renderWeeklyPaper, weeklyForPath, weeklyTitle } from './weekly';
 import { renderSolutions, bindSolutions, solutionsTitle, solutionsDescription } from './solutions';
-import { renderLegacyArticle } from './legacy-article';
+import { legacyArticleLead, legacyArticleTitle, legacyCard, renderLegacyArticle } from './legacy-article';
 import { matchesSearch, renderVerification, renderFeedback, renderPostEvidence, renderToc } from './content-evidence';
 import {
   alternateLinks, canonicalUrl, OG_LOCALE, hasDictionaries, languageSwitcher, localePath, localizePosts, localizeSiteData, localizedToolGuide,
@@ -187,7 +187,7 @@ function updateHead() {
     : mode === 'blog'
     ? '文章归档｜OneMJJ'
     : mode === 'article'
-    ? '用 SafeRelay 搭一个防骚扰 Telegram 私聊机器人｜OneMJJ'
+    ? legacyArticleTitle + '｜OneMJJ'
     : mode === 'weekly'
     ? (weeklyForPath(siteData, routePath()) ? weeklyTitle(weeklyForPath(siteData, routePath())!) : '小报未找到｜OneMJJ')
     : mode === 'tool'
@@ -200,9 +200,9 @@ function updateHead() {
     : mode === 'blog'
     ? 'OneMJJ 文章归档：自托管、Telegram 机器人、Cloudflare 边缘部署与 AI 网关的实战记录与踩坑笔记。'
     : mode === 'article'
-    ? 'SafeRelay 实战：用 Cloudflare Workers、KV 和 Turnstile 搭建 Telegram 私聊中转与话题工单机器人，并记录编辑同步与安全加固。'
+    ? legacyArticleLead
     : mode === 'weekly'
-    ? 'OneMJJ 小报：VPS、网络、自托管、脚本和低维护生存手册。'
+    ? weeklyForPath(siteData, routePath())?.headlineBody ?? 'OneMJJ 小报：VPS、网络、自托管、脚本和低维护生存手册。'
     : mode === 'tool'
       ? `${selected.name}：${selected.desc}。${selected.body}`
       : 'OneMJJ，一个 MJJ 的低维护自救中心：VPS 检测、网络工具、自托管、媒体、AI API 与常用脚本。';
@@ -255,6 +255,11 @@ function heroLinks(): Link[] {
   ];
 }
 
+function homeArticles() {
+  if (!query.trim()) return posts.slice(0, 3);
+  return [...posts, legacyCard(locale)].filter(post => matchesSearch(post, query));
+}
+
 function renderHome() {
   const tools = filteredTools();
   return `<section class="hero glass">
@@ -280,7 +285,7 @@ function renderHome() {
   ${tools.length ? '' : '<section class="empty glass">没有找到匹配的工具，换个关键词试试。</section>'}
   ${posts.length ? `<section class="home-posts">
     <div class="home-posts-head"><div><span class="eyebrow">Notes</span><h2>精选实战</h2><p>人工精选的自托管、Telegram 机器人、边缘部署与 AI 网关笔记，不按发布日期排名。</p></div><a class="ghost-link" href="/blog/" data-route>全部文章 →</a></div>
-    <div class="post-list">${(query.trim() ? posts.filter(p => matchesSearch(p, query)) : posts.slice(0, 3)).map(postCard).join('')}</div>
+    <div class="post-list">${homeArticles().map(postCard).join('')}</div>
   </section>` : ''}
   <section id="scripts" class="scripts glass">
     <div><span class="eyebrow">Scripts</span><h2>脚本速查</h2><p>只负责复制，不会自动执行。运行前请先查看来源并读懂命令。</p></div>
@@ -510,7 +515,7 @@ function renderBlog() {
       <h1>文章归档</h1>
       <p>自托管、Telegram 机器人、Cloudflare 边缘部署和 AI 网关的实战记录。都是自己踩过的坑，不是教程搬运。</p>
     </header>
-    <div class="post-list">${posts.map(postCard).join('')}</div>
+    <div class="post-list">${[...posts, legacyCard(locale)].map(postCard).join('')}</div>
   </section>`;
 }
 
@@ -518,7 +523,6 @@ function renderPost() {
   const post = currentPost;
   if (!post) return renderBlog();
   const { html, headings } = renderPostMarkdown(post);
-  const toc = headings.filter(h => h.level === 2);
   const index = posts.findIndex(p => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
   const next = index >= 0 && index < posts.length - 1 ? posts[index + 1] : null;
@@ -559,7 +563,7 @@ function renderTool() {
     <div class="detail-grid"><section><h2>可打开的链接</h2>${renderLinks(selected.links)}</section><section><h2>命令速查</h2>${selected.commands?.length ? `<div class="script-list single">${selected.commands.map(command => `<article class="script"><b>运行前请核对</b><code>${escapeHtml(command)}</code><div><button type="button" data-copy="${escapeHtml(command)}">复制命令</button></div></article>`).join('')}</div>` : '<p class="muted">这个栏目暂时没有命令。</p>'}</section></div>
     ${renderVerification(selected)}
     ${renderToolGuide(selected.id, localizedToolGuide(selected.id, locale))}
-    ${renderFeedback(selected.name, `https://onemjj.com${localePath(`/tools/${encodeURIComponent(selected.id)}/`, 'zh-CN')}`)}
+    ${renderFeedback(selected.name, canonicalUrl(toolPath(selected), locale), locale)}
   </section>`;
 }
 
@@ -619,8 +623,10 @@ function followAnchor() {
 function restoreRoute() {
   if (parseLocalePath(location.pathname).locale !== locale) return location.reload();
   readRoute();
-  query = mode === 'home' ? history.state?.query ?? '' : '';
-  active = mode === 'home' ? history.state?.category ?? '全部' : '全部';
+  const params = new URLSearchParams(location.search);
+  query = mode === 'home' ? history.state?.query ?? params.get('q') ?? '' : '';
+  const category = history.state?.category ?? params.get('category');
+  active = mode === 'home' && cats().includes(category) ? category : '全部';
   render();
   followAnchor();
 }
@@ -637,6 +643,16 @@ function navigate(path: string) {
 
 function bind() {
   bindRouteLinks();
+  if (mode === 'home') {
+    document.querySelectorAll<HTMLAnchorElement>('.lang-switch a').forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        try {
+          sessionStorage.setItem('onemjj:search', JSON.stringify({ href: link.href, query, category: active }));
+        } catch {}
+      });
+    });
+  }
   if (mode === 'solutions') bindSolutions(render);
   document.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach(button => {
     button.addEventListener('click', () => {
@@ -656,7 +672,7 @@ function bind() {
     if (!tools.length && !empty) grid?.insertAdjacentHTML('afterend', translateHtml('<section class="empty glass">没有找到匹配的工具，换个关键词试试。</section>', locale));
     if (tools.length) empty?.remove();
     const articleResults = document.querySelector<HTMLElement>('.home-posts .post-list');
-    if (articleResults) articleResults.innerHTML = translateHtml((query.trim() ? posts.filter(p => matchesSearch(p, query)) : posts.slice(0, 3)).map(postCard).join(''), locale);
+    if (articleResults) articleResults.innerHTML = translateHtml(homeArticles().map(postCard).join(''), locale);
     bindRouteLinks();
   });
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(button => {
@@ -698,5 +714,15 @@ window.addEventListener('keydown', event => {
 
 loadData().then(() => {
   if (document.querySelector('#seo-content') && (!posts.length || (locale !== 'zh-CN' && !hasDictionaries()))) return;
+  try {
+    const saved = sessionStorage.getItem('onemjj:search');
+    sessionStorage.removeItem('onemjj:search');
+    if (saved && routePath() === '/') {
+      const filters = JSON.parse(saved);
+      if (filters.href === location.href && typeof filters.query === 'string') {
+        history.replaceState({ ...history.state, query: filters.query, category: filters.category }, '');
+      }
+    }
+  } catch {}
   restoreRoute();
 });
