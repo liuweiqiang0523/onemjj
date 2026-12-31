@@ -66,3 +66,17 @@ npx wrangler pages deploy dist --project-name onemjj --branch main
 ```
 
 生产域名为 `https://onemjj.com`，Pages 默认域名为 `https://onemjj.pages.dev`。
+
+## 多语言（简体 / 繁體 / English / 日本語）
+
+简体中文保持原有根路径；繁体、英文、日文分别在 `/zh-tw/`、`/en/`、`/ja/` 前缀下，
+带语言切换、canonical、hreflang 与四语 sitemap。实现见 `src/i18n.ts`：
+
+- 文章：`public/data/posts.json` 为改写后的简体；`posts-zh-tw.json` / `posts-en.json` /
+  `posts-ja.json` 按 slug 覆盖标题、摘要与正文。改写过的文章已去掉 `syncManaged`，
+  博客同步脚本不会再覆盖它们；新同步的文章在译文补齐前，其他语言下显示简体原文。
+- 界面与数据文案：`public/data/i18n-ui.json`（代码内嵌文案字典）与
+  `public/data/i18n-data.json`（工具、脚本、笔记、小报与工具指南覆盖层），
+  仅在非简体页面加载，简体页面载荷不变。
+- 新增文章或改文案后，需要同步补三语译文到上述文件；sitemap 的博客条目由
+  `scripts/sync-blog-posts.mjs` 生成四语版本。

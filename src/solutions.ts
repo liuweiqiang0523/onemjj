@@ -1,4 +1,5 @@
 // Human-edited choices and guidance. No remote recommendation service.
+import { localePath, parseLocalePath, translateText } from './i18n';
 export const solutionsTitle = '自托管方案向导｜OneMJJ';
 export const solutionsDescription = '从远程观影、照片文件备份、远程控制三个目标出发，按设备、访问对象与客户端条件选择路线，核对前置步骤、验收和风险。';
 const docs = {
@@ -112,7 +113,7 @@ export function bindSolutions(rerender:()=>void):void {
  const update=(s:Partial<Selection>,complete=true)=>{
   const keys=fields(s);const clean=Object.fromEntries(keys.filter(k=>s[k]).map(k=>[k,s[k]]));
   const valid=complete?parseChoices(new URLSearchParams(clean as Record<string,string>)):null;
-  history.pushState({solutionDraft:clean},'',valid?solutionPath(valid):'/solutions/');rerender();
+  history.pushState({solutionDraft:clean},'',valid?solutionPath(valid):localePath('/solutions/',parseLocalePath(location.pathname).locale));rerender();
   document.querySelector<HTMLElement>('.solutions h1')?.focus();
  };
  document.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(b=>b.addEventListener('click',()=>update({...draft,[b.dataset.field!]:b.dataset.choice})));
@@ -123,8 +124,8 @@ export function bindSolutions(rerender:()=>void):void {
  document.querySelector('[data-solution-edit]')?.addEventListener('click',()=>{const s={...draft};delete s.client;update(s,false);});
  document.querySelector('[data-solution-copy]')?.addEventListener('click',async()=>{
   const status=document.querySelector<HTMLElement>('.solutions [role="status"]')!;
-  try {if(!current||!navigator.clipboard)throw new Error('Unavailable');await navigator.clipboard.writeText(new URL(solutionPath(current),location.origin).href);status.textContent='已复制方案链接';}
-  catch {status.textContent='复制失败，请手动复制下方方案链接';document.querySelector<HTMLInputElement>('.solution-share input')?.select();}
+  try {if(!current||!navigator.clipboard)throw new Error('Unavailable');await navigator.clipboard.writeText(new URL(solutionPath(current),location.origin).href);status.textContent=translateText('已复制方案链接',parseLocalePath(location.pathname).locale);}
+  catch {status.textContent=translateText('复制失败，请手动复制下方方案链接',parseLocalePath(location.pathname).locale);document.querySelector<HTMLInputElement>('.solution-share input')?.select();}
  });
 }
 export const choices = {
@@ -148,5 +149,6 @@ export function solutionPath(selection: Selection): string {
  const params = new URLSearchParams(Object.entries(selection));
  const valid = parseChoices(params);
  if (!valid) throw new Error('Invalid solution choices');
- return '/solutions/?' + new URLSearchParams(Object.entries(valid)).toString();
+ const prefix = typeof window === 'undefined' ? '' : localePath('', parseLocalePath(window.location.pathname).locale).replace(/\/$/, '');
+ return prefix + '/solutions/?' + new URLSearchParams(Object.entries(valid)).toString();
 }
