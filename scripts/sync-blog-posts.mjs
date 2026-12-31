@@ -73,7 +73,8 @@ function isManagedBlogUrl(line) {
   if (!match) return false;
   try {
     const path = new URL(match[1]).pathname;
-    return path.startsWith('/blog/') && path !== '/blog/' && !LEGACY_BLOG_PATHS.has(path);
+    const bare = path.replace(/^\/(zh-tw|en|ja)(?=\/)/, '');
+    return bare.startsWith('/blog/') && bare !== '/blog/' && !LEGACY_BLOG_PATHS.has(bare);
   } catch {
     return false;
   }
@@ -84,11 +85,16 @@ function updateSitemap(source, posts) {
   const lines = cleaned.split('\n').filter((line) => !isManagedBlogUrl(line));
   const blogIndex = lines.findIndex((line) => line.includes(`<loc>${SITE_ORIGIN}/blog/</loc>`));
   if (blogIndex < 0) throw new Error('sitemap is missing the /blog/ index entry');
+  const locales = [['zh-CN', ''], ['zh-TW', '/zh-tw'], ['en', '/en'], ['ja', '/ja']];
   const entries = sorted(posts)
     .filter((post) => /^[a-z0-9][a-z0-9-]*$/i.test(String(post?.slug ?? '')))
-    .map((post) => {
+    .flatMap((post) => {
       const lastmod = validDate(post.sourceUpdatedAt) || validDate(post.date);
-      return `  <url><loc>${SITE_ORIGIN}/blog/${xmlEscape(post.slug)}/</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>monthly</changefreq><priority>0.8</priority></url>`;
+      const alternates = locales
+        .map(([lang, prefix]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE_ORIGIN}${prefix}/blog/${xmlEscape(post.slug)}/"/>`)
+        .join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/blog/${xmlEscape(post.slug)}/"/>`;
+      return locales.map(([, prefix]) =>
+        `  <url><loc>${SITE_ORIGIN}${prefix}/blog/${xmlEscape(post.slug)}/</loc>${alternates}${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>monthly</changefreq><priority>0.8</priority></url>`);
     });
   lines.splice(blogIndex + 1, 0, '  <!-- blog-posts:start -->', ...entries, '  <!-- blog-posts:end -->');
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n');

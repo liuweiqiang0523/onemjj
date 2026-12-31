@@ -7,6 +7,10 @@ import { renderWeeklyPaper, weeklyForPath, weeklyTitle } from './weekly';
 import { renderSolutions, bindSolutions, solutionsTitle, solutionsDescription } from './solutions';
 import { renderLegacyArticle } from './legacy-article';
 import { matchesSearch, renderVerification, renderFeedback, renderPostEvidence, renderToc } from './content-evidence';
+import {
+  languageSwitcher, localePath, localizePosts, localizeSiteData, localizedToolGuide,
+  parseLocalePath, setDictionaries, translateHtml, translateText, type Locale,
+} from './i18n';
 
 type Mode = 'solutions' | 'home' | 'weekly' | 'tool' | 'article' | 'privacy' | 'about' | 'contact' | 'disclaimer' | 'blog' | 'post';
 
@@ -15,6 +19,8 @@ const contactEmail = 'liuweiqiang0523@gmail.com';
 const siteUpdated = '2026-08-21';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
+const locale: Locale = parseLocalePath(window.location.pathname).locale;
+const routePath = () => parseLocalePath(window.location.pathname).path;
 const categoryLabels: Record<string, string> = {
   VPS: 'VPS',
   Network: '网络',
@@ -50,11 +56,11 @@ const safeExternalUrl = (value: string) => {
   }
 };
 
-const toolPath = (tool: Tool) => `/tools/${encodeURIComponent(tool.id)}/`;
+const toolPath = (tool: Tool) => localePath(`/tools/${encodeURIComponent(tool.id)}/`, locale);
 const cats = () => ['全部', ...Array.from(new Set(siteData.tools.map(tool => tool.category)))];
 
 function filteredTools() {
-  const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN');
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
   return siteData.tools.filter((tool) => {
     if (active !== '全部' && tool.category !== active) return false;
     if (!normalizedQuery) return true;
@@ -70,12 +76,30 @@ async function loadData() {
     // Keep the bundled data available when the edge configuration is unreachable.
   }
   siteData = safePublicData(siteData);
+  let translatedPosts: { slug: string; title: string; excerpt: string; content: string }[] = [];
+  if (locale !== 'zh-CN') {
+    try {
+      const [uiRes, dataRes, postsRes] = await Promise.all([
+        fetch('/data/i18n-ui.json'),
+        fetch('/data/i18n-data.json'),
+        fetch(`/data/posts-${locale.toLowerCase()}.json`),
+      ]);
+      if (uiRes.ok && dataRes.ok) setDictionaries(await uiRes.json(), await dataRes.json());
+      if (postsRes.ok) {
+        const loaded = await postsRes.json();
+        if (Array.isArray(loaded)) translatedPosts = loaded;
+      }
+    } catch {
+      // Fall back to zh copy rather than a blank page.
+    }
+    siteData = localizeSiteData(siteData, locale);
+  }
   selected = siteData.tools[0] ?? fallbackData.tools[0];
   try {
     const res = await fetch('/data/posts.json');
     if (res.ok) {
       const loaded = await res.json();
-      if (Array.isArray(loaded)) posts = loaded;
+      if (Array.isArray(loaded)) posts = localizePosts(loaded, translatedPosts, locale);
     }
   } catch {
     // Posts are additive; the rest of the site works without them.
@@ -83,7 +107,7 @@ async function loadData() {
 }
 
 function readRoute() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const path = routePath().replace(/\/+$/, '') || '/';
   if (path === '/solutions') { mode = 'solutions'; return; }
   if (path === '/weekly' || path.startsWith('/weekly/')) {
     mode = 'weekly';
@@ -165,7 +189,7 @@ function updateHead() {
     : mode === 'article'
     ? '用 SafeRelay 搭一个防骚扰 Telegram 私聊机器人｜OneMJJ'
     : mode === 'weekly'
-    ? (weeklyForPath(siteData, window.location.pathname) ? weeklyTitle(weeklyForPath(siteData, window.location.pathname)!) : '小报未找到｜OneMJJ')
+    ? (weeklyForPath(siteData, routePath()) ? weeklyTitle(weeklyForPath(siteData, routePath())!) : '小报未找到｜OneMJJ')
     : mode === 'tool'
       ? `${selected.name}｜OneMJJ`
       : 'OneMJJ｜一个 MJJ 的低维护自救中心';
@@ -182,16 +206,17 @@ function updateHead() {
     : mode === 'tool'
       ? `${selected.name}：${selected.desc}。${selected.body}`
       : 'OneMJJ，一个 MJJ 的低维护自救中心：VPS 检测、网络工具、自托管、媒体、AI API 与常用脚本。';
-  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-  const canonical = mode === 'weekly' ? `https://onemjj.com${cleanPath}/` : new URL(window.location.pathname, window.location.origin).href;
+  const cleanPath = routePath().replace(/\/+$/, '') || '/';
+  const canonical = `https://onemjj.com${localePath(cleanPath === '/' ? '/' : cleanPath + '/', locale)}`;
 
-  document.title = title;
-  document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', description);
-  document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.setAttribute('content', title);
-  document.querySelector<HTMLMetaElement>('meta[property="og:description"]')?.setAttribute('content', description);
+  document.documentElement.lang = locale;
+  document.title = translateText(title, locale);
+  document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', translateText(description, locale));
+  document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.setAttribute('content', translateText(title, locale));
+  document.querySelector<HTMLMetaElement>('meta[property="og:description"]')?.setAttribute('content', translateText(description, locale));
   document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', canonical);
-  document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]')?.setAttribute('content', title);
-  document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]')?.setAttribute('content', description);
+  document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]')?.setAttribute('content', translateText(title, locale));
+  document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]')?.setAttribute('content', translateText(description, locale));
   document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', canonical);
 }
 
@@ -259,7 +284,7 @@ function renderHome() {
   </section>`;
 }
 
-function renderWeekly() { return renderWeeklyPaper(siteData, window.location.pathname); }
+function renderWeekly() { return renderWeeklyPaper(siteData, routePath()); }
 
 function renderArticle() { return renderLegacyArticle(); }
 function renderPrivacy() {
@@ -529,8 +554,8 @@ function renderTool() {
     <div class="detail-hero"><div><span class="big-icon" aria-hidden="true">${escapeHtml(selected.icon)}</span><h1>${escapeHtml(selected.name)}</h1><p>${escapeHtml(selected.body)}</p></div><aside><span class="eyebrow">${escapeHtml(categoryLabels[selected.category] ?? selected.category)}</span><b>公共工具</b><small>${escapeHtml(selected.desc)}</small></aside></div>
     <div class="detail-grid"><section><h2>可打开的链接</h2>${renderLinks(selected.links)}</section><section><h2>命令速查</h2>${selected.commands?.length ? `<div class="script-list single">${selected.commands.map(command => `<article class="script"><b>运行前请核对</b><code>${escapeHtml(command)}</code><div><button type="button" data-copy="${escapeHtml(command)}">复制命令</button></div></article>`).join('')}</div>` : '<p class="muted">这个栏目暂时没有命令。</p>'}</section></div>
     ${renderVerification(selected)}
-    ${renderToolGuide(selected.id)}
-    ${renderFeedback(selected.name, `https://onemjj.com${toolPath(selected)}`)}
+    ${renderToolGuide(selected.id, localizedToolGuide(selected.id, locale))}
+    ${renderFeedback(selected.name, `https://onemjj.com${localePath(`/tools/${encodeURIComponent(selected.id)}/`, 'zh-CN')}`)}
   </section>`;
 }
 
@@ -568,7 +593,8 @@ function render() {
   const content = pageRenderer
     ? pageRenderer()
     : mode === 'home' ? renderHome() : mode === 'weekly' ? renderWeekly() : mode === 'article' ? renderArticle() : renderTool();
-  app.innerHTML = `<nav class="top" aria-label="主导航"><a class="brand" href="/" data-route>OneMJJ</a><div>${navLink('/', '首页', mode === 'home' || mode === 'tool')}${navLink('/blog/', '站内文章', mode === 'blog' || mode === 'post' || mode === 'article')}${navLink('/weekly/', '小报', mode === 'weekly')}${navLink('/admin/', '控制台', false, false)}</div></nav><main>${content}</main>${siteFooter()}`;
+  const switcherPath = routePath().replace(/\/+$/, '') ? routePath().replace(/\/+$/, '') + '/' : '/';
+  app.innerHTML = translateHtml(`<nav class="top" aria-label="主导航"><a class="brand" href="/" data-route>OneMJJ</a><div>${navLink('/', '首页', mode === 'home' || mode === 'tool')}${navLink('/blog/', '站内文章', mode === 'blog' || mode === 'post' || mode === 'article')}${navLink('/weekly/', '小报', mode === 'weekly')}${navLink('/admin/', '控制台', false, false)}</div><div class="lang-switch" aria-label="Language">${languageSwitcher(switcherPath, locale)}</div></nav><main>${content}</main>${siteFooter()}`, locale);
   bind();
 }
 
@@ -597,7 +623,7 @@ function bind() {
     const grid = document.querySelector<HTMLElement>('.tools-grid');
     const empty = document.querySelector<HTMLElement>('.empty');
     if (grid) grid.innerHTML = tools.map(toolCard).join('');
-    if (!tools.length && !empty) grid?.insertAdjacentHTML('afterend', '<section class="empty glass">没有找到匹配的工具，换个关键词试试。</section>');
+    if (!tools.length && !empty) grid?.insertAdjacentHTML('afterend', translateHtml('<section class="empty glass">没有找到匹配的工具，换个关键词试试。</section>', locale));
     if (tools.length) empty?.remove();
     const articleResults = document.querySelector<HTMLElement>('.home-posts .post-list');
     if (articleResults) articleResults.innerHTML = (query.trim() ? posts.filter(p => matchesSearch(p, query)) : posts.slice(0, 3)).map(postCard).join('');
@@ -608,9 +634,9 @@ function bind() {
       try {
         if (!navigator.clipboard) throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(button.dataset.copy ?? '');
-      } catch { button.textContent = '复制失败，请手动复制模板'; return; }
+      } catch { button.textContent = translateText('复制失败，请手动复制模板', locale); return; }
       const old = button.textContent;
-      button.textContent = '已复制';
+      button.textContent = translateText('已复制', locale);
       button.classList.add('copied');
       window.setTimeout(() => { button.textContent = old; button.classList.remove('copied'); }, 1200);
     });
@@ -633,7 +659,7 @@ window.addEventListener('popstate', () => { readRoute(); render(); window.scroll
 window.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
-    if (mode !== 'home') navigate('/');
+    if (mode !== 'home') navigate(localePath('/', locale));
     window.setTimeout(() => document.querySelector<HTMLInputElement>('[data-search]')?.focus(), 0);
   }
 });

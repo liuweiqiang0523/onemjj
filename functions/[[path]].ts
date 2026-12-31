@@ -24,6 +24,11 @@ import { loadPublicData } from '../src/public-data';
 import { renderVerification, renderFeedback, renderPostEvidence, renderToc } from '../src/content-evidence';
 
 import { renderLegacyArticle, legacyArticleTitle } from '../src/legacy-article';
+import {
+  alternateLinks, canonicalUrl, hasDictionaries, localizePosts, localizeSiteData,
+  localizedToolGuide, OG_LOCALE, parseLocalePath, setDictionaries, translateHtml,
+  translateText, type Locale,
+} from '../src/i18n';
 const articleSlug = 'saferelay-telegram-private-chat-bot';
 
 const SPA_ROUTES = new Set([
@@ -202,6 +207,46 @@ async function siteData(env: any, url: URL): Promise<any> { return loadPublicDat
 let postsCacheStore: { at: number; data: any[] } = { at: 0, data: [] };
 const POSTS_CACHE_TTL_MS = 60_000;
 
+/** Locale dictionaries, fetched once per isolate from static assets. */
+let dictionariesReady: Promise<void> | null = null;
+async function loadDictionaries(env: any, url: URL): Promise<void> {
+  if (hasDictionaries()) return;
+  if (!dictionariesReady) {
+    dictionariesReady = (async () => {
+      try {
+        const [uiRes, dataRes] = await Promise.all([
+          env.ASSETS.fetch(new URL('/data/i18n-ui.json', url)),
+          env.ASSETS.fetch(new URL('/data/i18n-data.json', url)),
+        ]);
+        if (uiRes.ok && dataRes.ok) setDictionaries(await uiRes.json(), await dataRes.json());
+      } catch {
+        // zh fallback rendering still works without dictionaries.
+      }
+    })();
+  }
+  await dictionariesReady;
+}
+
+const localePostsCache = new Map<string, any[]>();
+async function loadLocalePosts(env: any, url: URL, locale: Locale): Promise<any[]> {
+  if (locale === 'zh-CN') return [];
+  const cached = localePostsCache.get(locale);
+  if (cached) return cached;
+  try {
+    const res = await env.ASSETS.fetch(new URL(`/data/posts-${locale.toLowerCase()}.json`, url));
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        localePostsCache.set(locale, data);
+        return data;
+      }
+    }
+  } catch {
+    // Translated posts are additive; zh text is the fallback.
+  }
+  return [];
+}
+
 /** Synced blog posts, served from the static bundle. */
 async function loadPosts(env: any, url: URL): Promise<any[]> {
   const now = Date.now();
@@ -307,7 +352,7 @@ function noscriptFooter(): string {
  * catalogue with descriptions and outbound links, and the legal pages in full.
  * The SPA replaces #app on boot, so this never double-renders for real users.
  */
-function seoContent(path: string, data: any, allPosts: any[] = [], params = new URLSearchParams()): string {
+function seoContentZh(path: string, data: any, allPosts: any[] = [], params = new URLSearchParams(), locale: Locale = 'zh-CN'): string {
   const tools: any[] = Array.isArray(data?.tools) ? data.tools : [];
   const scripts: any[] = Array.isArray(data?.scripts) ? data.scripts : [];
   const notes: any[] = Array.isArray(data?.notes) ? data.notes : [];
@@ -428,7 +473,7 @@ ${noscriptFooter()}`;
 <p>${esc(toolMatch.body)}</p>
 <p>分类：${esc(CATEGORY_LABELS[toolMatch.category] ?? toolMatch.category)}</p>
 ${renderVerification(toolMatch)}
-${renderToolGuide(toolMatch.id)}
+${renderToolGuide(toolMatch.id, localizedToolGuide(toolMatch.id, locale))}
 ${renderFeedback(toolMatch.name, `https://onemjj.com/tools/${encodeURIComponent(toolMatch.id)}/`)}
 ${links.length ? `<h2>可打开的链接</h2><ul>${links.map((l: any) => `<li><a href="${esc(l.url)}" rel="noopener noreferrer">${esc(l.label)}</a>${l.note ? ` — ${esc(l.note)}` : ''}</li>`).join('')}</ul>` : ''}
 ${cmds.length ? `<h2>命令速查</h2><ul>${cmds.map((c: string) => `<li><code>${esc(c)}</code></li>`).join('')}</ul><p>命令仅供复制，运行前请核对来源并读懂内容。</p>` : ''}
@@ -461,8 +506,12 @@ ${allPosts.length ? `<h2>精选实战</h2><p>人工精选，不按发布日期�
 ${noscriptFooter()}`;
 }
 
+function seoContent(path: string, data: any, allPosts: any[] = [], params = new URLSearchParams(), locale: Locale = 'zh-CN'): string {
+  return translateHtml(seoContentZh(path, data, allPosts, params, locale), locale);
+}
+
 /** Restore route metadata for text-only clients as well as the hydrated SPA. */
-function injectHead(html: string, path: string, data: any, posts: any[]): string {
+function injectHead(html: string, path: string, data: any, posts: any[], locale: Locale = 'zh-CN'): string {
   const clean = path.replace(/\/+$/, '') || '/';
   const tool = clean.startsWith('/tools/') ? data.tools?.find((t: any) => t.id === decodeURIComponent(clean.slice(7))) : null;
   const post = clean.startsWith('/blog/') ? posts.find((p: any) => p.slug === decodeURIComponent(clean.slice(6))) : null;
@@ -477,10 +526,11 @@ function injectHead(html: string, path: string, data: any, posts: any[]): string
   };
   const weekly = weeklyForPath(data, path);
   const title = weekly ? weeklyTitle(weekly) : tool ? `${tool.name}｜OneMJJ` : post ? `${post.title}｜OneMJJ` : titles[clean];
-  const canonical = `https://onemjj.com${clean === '/' ? '/' : clean + '/'}`;
-  if (title) {
-    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)
-      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(title) + after);
+  const canonical = canonicalUrl(clean, locale);
+  const localizedTitle = title ? translateText(title, locale) : title;
+  if (localizedTitle) {
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(localizedTitle)}</title>`)
+      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(localizedTitle) + after);
   }
   html = html.replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/, (_match, before, after) => before + esc(canonical) + after)
     .replace(/(<meta property="og:url" content=")[^"]*("\s*\/?>)/, (_match, before, after) => before + esc(canonical) + after);
@@ -489,15 +539,22 @@ function injectHead(html: string, path: string, data: any, posts: any[]): string
     '/weekly': 'OneMJJ 小报：VPS、网络、自托管、脚本和低维护生存手册。',
     '/blog': 'OneMJJ 文章归档：自托管、Telegram 机器人、Cloudflare 边缘部署与 AI 网关的实战记录与踩坑笔记。',
   };
-  const description = tool ? `${tool.name}：${tool.desc}。${tool.body}` : post?.excerpt || descriptions[clean];
+  const rawDescription = tool ? `${tool.name}：${tool.desc}。${tool.body}` : post?.excerpt || descriptions[clean];
+  const description = rawDescription ? translateText(rawDescription, locale) : rawDescription;
   if (description) html = html.replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(description) + after);
+  html = html
+    .replace(/<html lang="[^"]*">/, `<html lang="${locale}">`)
+    .replace(/(<meta property="og:locale" content=")[^"]*(")/, `$1${OG_LOCALE[locale]}$2`);
+  if (!html.includes('hreflang=')) {
+    html = html.replace('</head>', `  ${alternateLinks(clean)}\n</head>`);
+  }
   return html;
 }
 
 /** Inject crawler-visible markup into the SPA shell's #app container. */
-function injectSeo(html: string, path: string, data: any, allPosts: any[] = [], params = new URLSearchParams()): string {
-  const content = seoContent(path, data, allPosts, params);
-  return injectHead(html, path, data, allPosts).replace(
+function injectSeo(html: string, path: string, data: any, allPosts: any[] = [], params = new URLSearchParams(), locale: Locale = 'zh-CN'): string {
+  const content = seoContent(path, data, allPosts, params, locale);
+  return injectHead(html, path, data, allPosts, locale).replace(
     '<div id="app"></div>',
     `<div id="app"><div id="seo-content">${content}</div></div>`,
   );
@@ -505,7 +562,7 @@ function injectSeo(html: string, path: string, data: any, allPosts: any[] = [], 
 
 export async function onRequest({ request, env, next }: { request: Request; env: any; next: () => Promise<Response> }) {
   const url = new URL(request.url);
-  const path = url.pathname;
+  const { locale, path } = parseLocalePath(url.pathname);
 
   // API endpoints are handled by their own functions.
   if (path === '/api/data' || (path === '/api/admin' && request.method === 'POST')) {
@@ -546,8 +603,14 @@ export async function onRequest({ request, env, next }: { request: Request; env:
   if (SPA_ROUTES.has(path) || isTool || isPost) {
     const shell = await env.ASSETS.fetch(new URL('/index.html', url));
     const html = await shell.text();
-    const data = await siteData(env, url);
-    return new Response(injectSeo(html, path, data, allPosts, url.searchParams), {
+    let data = await siteData(env, url);
+    let posts = allPosts;
+    if (locale !== 'zh-CN') {
+      await loadDictionaries(env, url);
+      data = localizeSiteData(data, locale);
+      posts = localizePosts(allPosts, await loadLocalePosts(env, url, locale), locale);
+    }
+    return new Response(injectSeo(html, path, data, posts, url.searchParams, locale), {
       status: shell.status,
       headers: {
         'content-type': 'text/html; charset=utf-8',
