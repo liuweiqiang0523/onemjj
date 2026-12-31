@@ -2,6 +2,19 @@ import { test, expect } from './fixtures';
 
 const prefixes = { 'zh-CN': '', 'zh-TW': '/zh-tw', en: '/en', ja: '/ja' };
 
+test('the server menu keeps the fragment before the app loads', async ({ page }) => {
+  const route = '/blog/keeping-ai-model-catalogs-in-sync/?via=legacy%20link#scheduled-sync-needs-a-failure-boundary';
+  await page.route('**/assets/*.js', request => request.abort());
+  await page.route('**/en/blog/keeping-ai-model-catalogs-in-sync/**', async request => {
+    const response = await request.fetch();
+    const html = await response.text();
+    const menu = '<div id="seo-content"><div class="lang-switch"><a lang="ja" href="/ja/blog/keeping-ai-model-catalogs-in-sync/">日本語</a></div></div>';
+    await request.fulfill({ response, body: html.replace('<div id="app"></div>', menu) });
+  });
+  await page.goto('/en' + route);
+  await expect(page.locator('#seo-content .lang-switch a[lang="ja"]')).toHaveAttribute('href', '/ja' + route);
+});
+
 test('switching languages keeps local search filters without publishing search terms', async ({ page }) => {
   await page.goto('/en/?ref=home#tools');
   await page.locator('[data-cat="AI"]').click();

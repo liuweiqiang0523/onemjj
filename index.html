@@ -47,5 +47,11 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7446913597935277"
      crossorigin="anonymous"></script>
 </head>
-<body><div id="app"></div></body>
+<body><div id="app"></div>
+  <script>
+    for (const link of document.querySelectorAll('#seo-content .lang-switch a')) {
+      link.setAttribute('href', link.pathname + location.search + location.hash);
+    }
+  </script>
+</body>
 </html>
