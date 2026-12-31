@@ -103,7 +103,11 @@ const localeNames = ['zh-CN', 'zh-TW', 'en', 'ja'];
 const pathFor = (lang) => new URL('../public/data/posts' + (lang === 'zh-CN' ? '' : '-' + lang.toLowerCase()) + '.json', import.meta.url);
 const fields = ['title', 'excerpt', 'content'];
 const complete = (entry) => fields.every(field => typeof entry?.[field] === 'string' && entry[field].trim());
-const publicPost = (entry) => entry && entry.published !== false && entry.listed !== false && !entry.draft && (!entry.publishAt || Date.parse(entry.publishAt) <= Date.now());
+const publicPost = (entry) => entry && (entry.published === undefined || entry.published === true)
+  && (entry.listed === undefined || entry.listed === true) && !entry.draft && !entry.private
+  && (entry.visibility === undefined || entry.visibility === 'public')
+  && (entry.status === undefined || ['published', 'public'].includes(entry.status))
+  && (!entry.publishAt || Date.parse(entry.publishAt) <= Date.now());
 
 async function main() {
   const data = {};
@@ -115,7 +119,8 @@ async function main() {
   const originals = data['zh-CN'];
   const sitemap = await readFile(SITEMAP_PATH, 'utf8');
   if (process.argv.includes('--check')) {
-    const ready = originals.every(post => publicPost(post) && complete(post) && /^[a-z0-9][a-z0-9-]*$/i.test(post.slug))
+    const ready = originals.every(post => publicPost(post) && complete(post) && validDate(post.date) && Array.isArray(post.tags)
+      && /^[a-z0-9][a-z0-9-]*$/i.test(post.slug) && !LEGACY_BLOG_PATHS.has('/blog/' + post.slug + '/'))
       && localeNames.every(lang => data[lang].length === originals.length && originals.every(post => {
         const row = data[lang].find(item => item.slug === post.slug);
         return complete(row) && publicPost(row);

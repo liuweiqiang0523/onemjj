@@ -12,13 +12,15 @@ test('publish waits for independent editions, public visibility and a complete s
   mkdirSync(join(root,'public/data'),{recursive:true});
   for(const file of ['scripts/sync-blog-posts.mjs','public/sitemap.xml']) copyFileSync(file,join(root,file));
   const run = (mode:string) => execFileSync(process.execPath,['scripts/sync-blog-posts.mjs',mode],{cwd:root,encoding:'utf8'}).trim();
-  const article = {slug:'sample',date:'2026-01-01',title:'Title',excerpt:'Lead',content:'Body'};
+  const article = {slug:'sample',date:'2026-01-01',title:'Title',excerpt:'Lead',content:'Body',tags:[]};
   const save = (suffix:string, rows:object[]) => writeFileSync(join(root,'public/data/posts'+suffix+'.json'), JSON.stringify(rows));
   for(const suffix of ['','-zh-tw','-en','-ja']) save(suffix,suffix==='-ja'?[]:[article]);
   assert.equal(run('--check'),'pending');
   run('--sitemap');
-  save('-ja',[{...article,draft:true}]);
-  assert.equal(run('--check'),'pending');
+  for(const flag of [{draft:true},{private:true},{status:'draft'},{visibility:'private'},{listed:false},{published:false},{publishAt:'2100-01-01'}]) {
+    save('-ja',[{...article,...flag}]);
+    assert.equal(run('--check'),'pending');
+  }
   save('-ja',[article]);
   assert.equal(run('--check'),'ready');
   const map=readFileSync(join(root,'public/sitemap.xml'),'utf8');
