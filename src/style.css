@@ -250,3 +250,15 @@ footer{text-align:center;color:var(--muted);padding:24px 12px 40px}
 .lang-switch a{padding:4px 8px;border-radius:999px;font-size:13px;opacity:.75;text-decoration:none}
 .lang-switch a:hover{opacity:1}
 .lang-switch a.active{opacity:1;font-weight:600;background:rgba(127,127,127,.16)}
+.top>div a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.top>.lang-switch a{font-size:14px;opacity:1;padding:10px;min-height:40px}
+main,#seo-content{overflow-wrap:anywhere}
+.post-body img,#seo-content img{max-width:100%;height:auto}
+@media(max-width:900px){
+  .top{flex-wrap:wrap;gap:4px;padding:8px 12px}
+  .top>div:not(.lang-switch){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;order:2;overflow:visible}
+  .top>div a{white-space:normal;overflow-wrap:anywhere;text-align:center;padding:10px 2px;font-size:14px}
+  .top>.lang-switch{margin:0;overflow:visible}
+  html{scroll-padding-top:148px}
+}
+@media(max-width:600px){.top>.lang-switch{order:3}.top>div a{font-size:13px}}

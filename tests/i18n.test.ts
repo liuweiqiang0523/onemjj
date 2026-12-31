@@ -22,6 +22,10 @@ test('locale prefixes parse and rebuild', () => {
   assert.equal(localePath('/blog/', 'zh-CN'), '/blog/');
   assert.equal(canonicalUrl('/blog', 'ja'), 'https://onemjj.com/ja/blog/');
   assert.ok(alternateLinks('/blog').includes('hreflang="x-default"'));
+  assert.equal(localePath('/en/ja/blog/?q=x#one', 'zh-CN'), '/blog/?q=x#one');
+  assert.equal(localePath('/zh-cn/en/weekly/015/', 'ja'), '/ja/weekly/015/');
+  assert.deepEqual(parseLocalePath('/EN/ja/weekly/'), { locale: 'en', path: '/weekly/' });
+  assert.deepEqual(parseLocalePath('/english/'), { locale: 'zh-CN', path: '/english/' });
 });
 
 test('zh rendering is untouched, other locales translate and prefix links', () => {
@@ -100,4 +104,8 @@ test('SSR serves locale routes with lang, canonical and hreflang', async () => {
     request: new Request('https://onemjj.com/en/blog/not-real/'), env, next: async () => new Response('static'),
   });
   assert.equal(missing.status, 404);
+  const duplicate = await onRequest({
+    request: new Request('https://onemjj.com/ja/en/weekly/016/?ref=one'), env, next: async () => new Response('static'),
+  });
+  assert.equal(duplicate.headers.get('location'), 'https://onemjj.com/ja/weekly/016/?ref=one');
 });

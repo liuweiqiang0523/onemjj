@@ -1,5 +1,5 @@
 import { fallbackData, type Link, type Post, type SiteData, type Tool } from './data';
-import { renderMarkdown, markdownToText } from './markdown';
+import { markdownToText } from './markdown';
 import { renderToolGuide } from './tool-guides';
 import './style.css';
 import { safePublicData } from './public-data';
@@ -8,8 +8,8 @@ import { renderSolutions, bindSolutions, solutionsTitle, solutionsDescription } 
 import { renderLegacyArticle } from './legacy-article';
 import { matchesSearch, renderVerification, renderFeedback, renderPostEvidence, renderToc } from './content-evidence';
 import {
-  languageSwitcher, localePath, localizePosts, localizeSiteData, localizedToolGuide,
-  parseLocalePath, setDictionaries, translateHtml, translateText, type Locale,
+  alternateLinks, canonicalUrl, OG_LOCALE, hasDictionaries, languageSwitcher, localePath, localizePosts, localizeSiteData, localizedToolGuide,
+  parseLocalePath, renderPostMarkdown, setDictionaries, translateHtml, translateText, type Locale,
 } from './i18n';
 
 type Mode = 'solutions' | 'home' | 'weekly' | 'tool' | 'article' | 'privacy' | 'about' | 'contact' | 'disclaimer' | 'blog' | 'post';
@@ -80,9 +80,9 @@ async function loadData() {
   if (locale !== 'zh-CN') {
     try {
       const [uiRes, dataRes, postsRes] = await Promise.all([
-        fetch('/data/i18n-ui.json'),
-        fetch('/data/i18n-data.json'),
-        fetch(`/data/posts-${locale.toLowerCase()}.json`),
+        fetch('/data/i18n-ui.json', { cache: 'no-cache' }),
+        fetch('/data/i18n-data.json', { cache: 'no-cache' }),
+        fetch(`/data/posts-${locale.toLowerCase()}.json`, { cache: 'no-cache' }),
       ]);
       if (uiRes.ok && dataRes.ok) setDictionaries(await uiRes.json(), await dataRes.json());
       if (postsRes.ok) {
@@ -90,16 +90,16 @@ async function loadData() {
         if (Array.isArray(loaded)) translatedPosts = loaded;
       }
     } catch {
-      // Fall back to zh copy rather than a blank page.
+      if (document.querySelector('#seo-content')) return;
     }
     siteData = localizeSiteData(siteData, locale);
   }
   selected = siteData.tools[0] ?? fallbackData.tools[0];
   try {
-    const res = await fetch('/data/posts.json');
+    const res = await fetch('/data/posts.json', { cache: 'no-cache' });
     if (res.ok) {
       const loaded = await res.json();
-      if (Array.isArray(loaded)) posts = localizePosts(loaded, translatedPosts, locale);
+      if (Array.isArray(loaded) && (locale === 'zh-CN' || translatedPosts.length)) posts = localizePosts(loaded, translatedPosts, locale);
     }
   } catch {
     // Posts are additive; the rest of the site works without them.
@@ -207,7 +207,11 @@ function updateHead() {
       ? `${selected.name}：${selected.desc}。${selected.body}`
       : 'OneMJJ，一个 MJJ 的低维护自救中心：VPS 检测、网络工具、自托管、媒体、AI API 与常用脚本。';
   const cleanPath = routePath().replace(/\/+$/, '') || '/';
-  const canonical = `https://onemjj.com${localePath(cleanPath === '/' ? '/' : cleanPath + '/', locale)}`;
+  const canonical = canonicalUrl(cleanPath, locale);
+  document.querySelectorAll('head link[hreflang]').forEach(link => link.remove());
+  document.head.insertAdjacentHTML('beforeend', alternateLinks(cleanPath));
+  document.querySelector('meta[property="og:locale"]')?.setAttribute('content', OG_LOCALE[locale]);
+  document.querySelector('meta[property="og:image:alt"]')?.setAttribute('content', translateText(title, locale));
 
   document.documentElement.lang = locale;
   document.title = translateText(title, locale);
@@ -286,7 +290,7 @@ function renderHome() {
 
 function renderWeekly() { return renderWeeklyPaper(siteData, routePath()); }
 
-function renderArticle() { return renderLegacyArticle(); }
+function renderArticle() { return renderLegacyArticle(locale); }
 function renderPrivacy() {
   return `<article class="legal-page glass">
     <a class="back" href="/" data-route>← 返回首页</a>
@@ -513,7 +517,7 @@ function renderBlog() {
 function renderPost() {
   const post = currentPost;
   if (!post) return renderBlog();
-  const { html, headings } = renderMarkdown(post.content);
+  const { html, headings } = renderPostMarkdown(post);
   const toc = headings.filter(h => h.level === 2);
   const index = posts.findIndex(p => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
@@ -593,18 +597,42 @@ function render() {
   const content = pageRenderer
     ? pageRenderer()
     : mode === 'home' ? renderHome() : mode === 'weekly' ? renderWeekly() : mode === 'article' ? renderArticle() : renderTool();
-  const switcherPath = routePath().replace(/\/+$/, '') ? routePath().replace(/\/+$/, '') + '/' : '/';
-  app.innerHTML = translateHtml(`<nav class="top" aria-label="主导航"><a class="brand" href="/" data-route>OneMJJ</a><div>${navLink('/', '首页', mode === 'home' || mode === 'tool')}${navLink('/blog/', '站内文章', mode === 'blog' || mode === 'post' || mode === 'article')}${navLink('/weekly/', '小报', mode === 'weekly')}${navLink('/admin/', '控制台', false, false)}</div><div class="lang-switch" aria-label="Language">${languageSwitcher(switcherPath, locale)}</div></nav><main>${content}</main>${siteFooter()}`, locale);
+
+  app.innerHTML = translateHtml(`<nav class="top" aria-label="主导航"><a class="brand" href="/" data-route>OneMJJ</a><div>${navLink('/', '首页', mode === 'home' || mode === 'tool')}${navLink('/blog/', '站内文章', mode === 'blog' || mode === 'post' || mode === 'article')}${navLink('/weekly/', '小报', mode === 'weekly')}${navLink('/admin/', '控制台', false, false)}</div></nav><main>${content}</main>${siteFooter()}`, locale);
+  document.querySelector('.top')?.insertAdjacentHTML('beforeend', languageSwitcher(routePath(), locale, location.search + location.hash));
   bind();
 }
 
+function updateSwitcher() {
+  document.querySelectorAll<HTMLAnchorElement>('.lang-switch a').forEach(link => {
+    link.href = localePath(routePath(), link.hreflang as Locale) + location.search + location.hash;
+  });
+}
+
+function followAnchor() {
+  if (!location.hash) return;
+  let anchor = location.hash.slice(1);
+  try { anchor = decodeURIComponent(anchor); } catch { return; }
+  document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+}
+
+function restoreRoute() {
+  if (parseLocalePath(location.pathname).locale !== locale) return location.reload();
+  readRoute();
+  query = mode === 'home' ? history.state?.query ?? '' : '';
+  active = mode === 'home' ? history.state?.category ?? '全部' : '全部';
+  render();
+  followAnchor();
+}
+
 function navigate(path: string) {
-  if (window.location.pathname !== path) window.history.pushState({}, '', path);
+  if (location.pathname + location.search + location.hash !== path) window.history.pushState({}, '', path);
   active = '全部';
   query = '';
   readRoute();
   render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (location.hash) followAnchor();
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function bind() {
@@ -613,20 +641,22 @@ function bind() {
   document.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach(button => {
     button.addEventListener('click', () => {
       active = button.dataset.cat ?? '全部';
+      history.replaceState({ ...history.state, category: active }, '');
       render();
       document.querySelector('#tools')?.scrollIntoView({ block: 'start' });
     });
   });
   document.querySelector<HTMLInputElement>('[data-search]')?.addEventListener('input', event => {
     query = (event.currentTarget as HTMLInputElement).value;
+    history.replaceState({ ...history.state, query }, '');
     const tools = filteredTools();
     const grid = document.querySelector<HTMLElement>('.tools-grid');
     const empty = document.querySelector<HTMLElement>('.empty');
-    if (grid) grid.innerHTML = tools.map(toolCard).join('');
+    if (grid) grid.innerHTML = translateHtml(tools.map(toolCard).join(''), locale);
     if (!tools.length && !empty) grid?.insertAdjacentHTML('afterend', translateHtml('<section class="empty glass">没有找到匹配的工具，换个关键词试试。</section>', locale));
     if (tools.length) empty?.remove();
     const articleResults = document.querySelector<HTMLElement>('.home-posts .post-list');
-    if (articleResults) articleResults.innerHTML = (query.trim() ? posts.filter(p => matchesSearch(p, query)) : posts.slice(0, 3)).map(postCard).join('');
+    if (articleResults) articleResults.innerHTML = translateHtml((query.trim() ? posts.filter(p => matchesSearch(p, query)) : posts.slice(0, 3)).map(postCard).join(''), locale);
     bindRouteLinks();
   });
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(button => {
@@ -649,13 +679,15 @@ function bindRouteLinks() {
     link.dataset.bound = 'true';
     link.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.origin !== location.origin || parseLocalePath(link.pathname).locale !== locale) return;
       event.preventDefault();
-      navigate(link.pathname);
+      navigate(link.pathname + link.search + link.hash);
     });
   });
 }
 
-window.addEventListener('popstate', () => { readRoute(); render(); window.scrollTo({ top: 0 }); });
+window.addEventListener('popstate', restoreRoute);
+window.addEventListener('hashchange', updateSwitcher);
 window.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
@@ -664,4 +696,7 @@ window.addEventListener('keydown', event => {
   }
 });
 
-loadData().then(() => { readRoute(); render(); });
+loadData().then(() => {
+  if (document.querySelector('#seo-content') && (!posts.length || (locale !== 'zh-CN' && !hasDictionaries()))) return;
+  restoreRoute();
+});

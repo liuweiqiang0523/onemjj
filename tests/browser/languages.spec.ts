@@ -1,0 +1,51 @@
+import { test, expect } from './fixtures';
+
+const prefixes = { 'zh-CN': '', 'zh-TW': '/zh-tw', en: '/en', ja: '/ja' };
+
+for (const width of [320, 1440]) test(`language links preserve route, query, fragment and history at ${width}`, async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width, height: 844 });
+  const path = '/weekly/016/?ref=one&from=two#story';
+  for (const [locale, prefix] of Object.entries(prefixes)) {
+    await page.goto(prefix + path);
+    const menu = page.locator('.top .lang-switch');
+    await expect(menu.locator('[aria-current]')).toHaveAttribute('lang', locale);
+    for (const [target, destination] of Object.entries(prefixes)) {
+      const link = menu.locator(`[lang="${target}"]`);
+      await expect(link).toHaveAttribute('href', destination + path);
+      await expect(link).toBeInViewport();
+    }
+    await expect(page.locator('.weekly header')).toContainText('016');
+    await expect(page.locator('link[hreflang="ja"][rel="alternate"]')).toHaveAttribute('href', 'https://onemjj.com/ja/weekly/016/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.locator('.top [lang="zh-CN"]').click();
+  await expect(page.locator('.top [aria-current="true"]')).toHaveAttribute('lang', 'zh-CN');
+  await page.reload();
+  await expect(page.locator('.top [lang="en"]')).toHaveAttribute('href', '/en' + path);
+  await page.goBack();
+  await expect(page.locator('.top [aria-current="true"]')).toHaveAttribute('lang', 'ja');
+  await page.goForward();
+  await expect(page.locator('.top [aria-current="true"]')).toHaveAttribute('lang', 'zh-CN');
+});
+
+test('localized search, navigation and heading anchors survive language changes', async ({ page }) => {
+  await page.goto('/en/');
+  await page.getByRole('searchbox').fill('TeleDeck');
+  const card = page.locator('.post-card').first();
+  await expect(card).toHaveAttribute('href', /^\/en\/blog\//);
+  await expect(card).not.toContainText('分钟');
+  await card.click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://onemjj.com' + new URL(page.url()).pathname);
+  await page.goBack();
+  await expect(page.getByRole('searchbox')).toHaveValue('TeleDeck');
+  await page.goto('/en/blog/teledeck-one-session-one-runtime/');
+  await page.locator('.post-toc a').first().click();
+  await expect(page.locator('.top [lang="ja"]')).toHaveAttribute('href', /#.+/);
+  await page.locator('.top [lang="ja"]').click();
+  await expect(page.locator('.top [lang="ja"]')).toHaveAttribute('aria-current', 'true');
+  const anchor = decodeURIComponent(new URL(page.url()).hash.slice(1));
+  await expect(page.locator(`.post-body [id="${anchor}"]`)).toBeInViewport();
+  await page.locator('.brand').click();
+  await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href', 'https://onemjj.com/en/');
+});

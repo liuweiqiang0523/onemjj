@@ -31,6 +31,8 @@ function inline(text: string): string {
   // Link only advisory IDs whose label and GitHub destination agree.
   out = out.replace(/\[(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\]\((https:\/\/github\.com\/advisories\/\1)\)/g, '<a href="$2">$1</a>');
   out = out.replaceAll('[YouAPI](https://www.youpai.de)', '<a href="https://www.youpai.de">YouAPI</a>');
+  out = out.replace(/!\[([^\]\n]*)\]\((https:\/\/blog\.onemjj\.com\/cdn\/uploads\/[\w.-]+\.(?:png|jpe?g|webp))\)/gi, '<img src="$2" alt="$1" loading="lazy" />');
+  out = out.replace(/\[([^\]\n]+)\]\((https:\/\/(?:hermes-agent\.nousresearch\.com|github\.com|blog\.onemjj\.com|onemjj\.com)\/[\w./#-]+|\/(?:blog|weekly|tools|solutions)\/[\w./#-]*)\)/g, '<a href="$2">$1</a>');
   return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);
 }
 
@@ -50,7 +52,7 @@ function headingId(text: string, used: Set<string>): string {
 
 export type Heading = { id: string; text: string; level: number };
 
-export function renderMarkdown(md: string): { html: string; headings: Heading[] } {
+export function renderMarkdown(md: string, source: Heading[] = []): { html: string; headings: Heading[] } {
   const lines = String(md ?? '').split('\n');
   const parts: string[] = [];
   const headings: Heading[] = [];
@@ -104,7 +106,11 @@ export function renderMarkdown(md: string): { html: string; headings: Heading[] 
       flushAll();
       const level = heading[1].length;
       const text = heading[2].trim();
-      const id = headingId(text, usedIds);
+      const translatedId = headingId(text, usedIds);
+      const id = source[headings.length]?.id ?? translatedId;
+      if (translatedId !== id && !source.some(item => item.id === translatedId)) {
+        parts.push(`<span id="${escapeHtml(translatedId)}"></span>`);
+      }
       headings.push({ id, text, level });
       parts.push(`<h${level} id="${escapeHtml(id)}">${inline(escapeHtml(text))}</h${level}>`);
       continue;

@@ -18,16 +18,15 @@
 
 import { renderWeeklyPaper, weeklyForPath, weeklyTitle } from '../src/weekly';
 import { renderSolutions, solutionsTitle, solutionsDescription } from '../src/solutions';
-import { renderMarkdown } from '../src/markdown';
 import { renderToolGuide } from '../src/tool-guides';
 import { loadPublicData } from '../src/public-data';
 import { renderVerification, renderFeedback, renderPostEvidence, renderToc } from '../src/content-evidence';
 
 import { renderLegacyArticle, legacyArticleTitle } from '../src/legacy-article';
 import {
-  alternateLinks, canonicalUrl, hasDictionaries, localizePosts, localizeSiteData,
+  alternateLinks, canonicalUrl, languageSwitcher, localePath, hasDictionaries, localizePosts, localizeSiteData,
   localizedToolGuide, OG_LOCALE, parseLocalePath, setDictionaries, translateHtml,
-  translateText, type Locale,
+  translateText, renderPostMarkdown, type Locale,
 } from '../src/i18n';
 const articleSlug = 'saferelay-telegram-private-chat-bot';
 
@@ -126,6 +125,7 @@ const AD_FRAME_HOSTS = [
 ].join(' ');
 
 const AD_IMG_HOSTS = [
+  'https://blog.onemjj.com',
   'https://pagead2.googlesyndication.com',
   'https://googleads.g.doubleclick.net',
   'https://tpc.googlesyndication.com',
@@ -227,6 +227,7 @@ async function loadDictionaries(env: any, url: URL): Promise<void> {
     })();
   }
   await dictionariesReady;
+  if (!hasDictionaries()) dictionariesReady = null;
 }
 
 const localePostsCache = new Map<string, any[]>();
@@ -361,13 +362,13 @@ function seoContentZh(path: string, data: any, allPosts: any[] = [], params = ne
   const clean = path.replace(/\/+$/, '') || '/';
 
   if (clean === '/solutions') return renderSolutions(params) + noscriptFooter();
-  if (clean === `/blog/${articleSlug}`) return renderLegacyArticle()+noscriptFooter();
+  if (clean === `/blog/${articleSlug}`) return renderLegacyArticle(locale)+noscriptFooter();
   // Full post body, server-rendered so the article text itself is indexable.
   if (clean.startsWith('/blog/')) {
     const slug = decodeURIComponent(clean.slice('/blog/'.length));
     const post = allPosts.find((p: any) => p?.slug === slug);
     if (post) {
-      const { html, headings } = renderMarkdown(String(post.content ?? ''));
+      const { html, headings } = renderPostMarkdown(post);
       const idx = allPosts.findIndex((p: any) => p?.slug === slug);
       const prev = idx > 0 ? allPosts[idx - 1] : null;
       const next = idx >= 0 && idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
@@ -377,7 +378,7 @@ function seoContentZh(path: string, data: any, allPosts: any[] = [], params = ne
 <p>${esc(post.category ?? '')} · ${esc(post.date ?? '')} · 约 ${esc(post.readMinutes ?? '')} 分钟阅读${Array.isArray(post.tags) && post.tags.length ? ` · 标签：${post.tags.map((t: string) => esc(t)).join('、')}` : ''}</p>
 ${renderPostEvidence(post)}
 ${renderToc(headings)}
-${html}
+<div class="post-body">${html}</div>
 <nav aria-label="上下篇">${prev ? `<a href="/blog/${esc(prev.slug)}/">上一篇：${esc(prev.title)}</a> ` : ''}${next ? `<a href="/blog/${esc(next.slug)}/">下一篇：${esc(next.title)}</a>` : ''}</nav>
 <p><a href="/blog/">全部文章</a> · <a href="/">返回 OneMJJ 首页</a></p>
 </article>
@@ -532,16 +533,22 @@ function injectHead(html: string, path: string, data: any, posts: any[], locale:
   const localizedTitle = title ? translateText(title, locale) : title;
   if (localizedTitle) {
     html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(localizedTitle)}</title>`)
-      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(localizedTitle) + after);
+      .replace(/(<meta (?:property="og:title"|property="og:image:alt"|name="twitter:title") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(localizedTitle) + after);
   }
   html = html.replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/, (_match, before, after) => before + esc(canonical) + after)
     .replace(/(<meta property="og:url" content=")[^"]*("\s*\/?>)/, (_match, before, after) => before + esc(canonical) + after);
   const descriptions: Record<string, string> = {
+    '/': 'OneMJJ，一个 MJJ 的低维护自救中心：VPS 检测、网络工具、自托管、媒体、AI API 与常用脚本。',
+    '/about': '关于 OneMJJ：为什么做这个低维护自救中心、内容如何整理与更新、站点技术栈，以及站长是谁。',
+    '/contact': '联系 OneMJJ：报告失效链接、内容纠错、合作与广告相关咨询的联系方式与响应时间。',
+    '/privacy': 'OneMJJ 隐私政策：说明本站收集哪些信息、Cookie 与第三方广告（Google AdSense）如何使用数据，以及你可以如何选择退出个性化广告。',
+    '/disclaimer': 'OneMJJ 免责声明：外部链接、脚本命令、第三方服务与广告内容的责任边界说明。',
+    [`/blog/${articleSlug}`]: 'SafeRelay 实战：用 Cloudflare Workers、KV 和 Turnstile 搭建 Telegram 私聊中转与话题工单机器人，并记录编辑同步与安全加固。',
     '/solutions': solutionsDescription,
     '/weekly': 'OneMJJ 小报：VPS、网络、自托管、脚本和低维护生存手册。',
     '/blog': 'OneMJJ 文章归档：自托管、Telegram 机器人、Cloudflare 边缘部署与 AI 网关的实战记录与踩坑笔记。',
   };
-  const rawDescription = tool ? `${tool.name}：${tool.desc}。${tool.body}` : post?.excerpt || descriptions[clean];
+  const rawDescription = tool ? `${tool.name}：${tool.desc}。${tool.body}` : post?.excerpt || weekly?.headlineBody || descriptions[clean];
   const description = rawDescription ? translateText(rawDescription, locale) : rawDescription;
   if (description) html = html.replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*("\s*\/?>)/g, (_match, before, after) => before + esc(description) + after);
   html = html
@@ -558,7 +565,7 @@ function injectSeo(html: string, path: string, data: any, allPosts: any[] = [], 
   const content = seoContent(path, data, allPosts, params, locale);
   return injectHead(html, path, data, allPosts, locale).replace(
     '<div id="app"></div>',
-    `<div id="app"><div id="seo-content">${content}</div></div>`,
+    () => `<div id="app"><div id="seo-content">${languageSwitcher(path, locale, params.size ? "?" + params : "")}${content}</div></div>`,
   );
 }
 
@@ -603,6 +610,11 @@ export async function onRequest({ request, env, next }: { request: Request; env:
   }
 
   if (SPA_ROUTES.has(path) || isTool || isPost) {
+    const normalized = localePath(path, locale);
+    if (normalized !== url.pathname && normalized !== url.pathname + '/') {
+      url.pathname = normalized;
+      return Response.redirect(url.href, 308);
+    }
     const shell = await env.ASSETS.fetch(new URL('/index.html', url));
     const html = await shell.text();
     let data = await siteData(env, url);
@@ -617,6 +629,7 @@ export async function onRequest({ request, env, next }: { request: Request; env:
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=0, must-revalidate',
+        'content-language': locale,
         ...SECURITY_HEADERS,
       },
     });
@@ -632,7 +645,9 @@ export async function onRequest({ request, env, next }: { request: Request; env:
 
   const page = await env.ASSETS.fetch(new URL('/404.html', url));
   const body = page.ok ? await page.text() : '<!doctype html><title>404 Not Found</title><p>404 Not Found</p>';
-  return new Response(body, {
+  if (locale !== 'zh-CN') await loadDictionaries(env, url);
+  const localized = translateHtml(body.replace('<html lang="zh-CN">', `<html lang="${locale}">`), locale);
+  return new Response(localized, {
     status: 404,
     headers: {
       'content-type': 'text/html; charset=utf-8',

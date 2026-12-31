@@ -1,6 +1,7 @@
 import { renderPostEvidence, renderToc } from './content-evidence';
+import { translateText, type Locale } from './i18n';
 export const legacyArticleTitle='用 SafeRelay 搭一个防骚扰 Telegram 私聊机器人';
-export function renderLegacyArticle():string {
+export function renderLegacyArticle(locale: Locale = 'zh-CN'):string {
  let html=`<article class="blog-post glass">
     <a class="back" href="/" data-route>← 返回首页</a>
     <header class="post-header">
@@ -39,6 +40,7 @@ Cloudflare Worker + KV + Turnstile
 
     <footer class="post-footer"><b>SafeRelay Personal Edition</b><span><a href="https://github.com/qianqi32/SafeRelay" target="_blank" rel="noopener noreferrer">上游项目 ↗</a> · 个人维护仓库当前为私有</span></footer>
   </article>`;
+ html = translateText(html, locale);
  const headings: {id:string;text:string;level:number}[]=[];
  html=html.replace(/<h2>([^<]*)<\/h2>/g, (_m,text)=>{const id='saferelay-section-'+(headings.length+1);headings.push({id,text,level:2});return `<h2 id="${id}">${text}</h2>`;});
  return html.replace('</header>', '</header>'+renderPostEvidence({slug:'saferelay-telegram-private-chat-bot',date:'2026-07-26'})+renderToc(headings));
