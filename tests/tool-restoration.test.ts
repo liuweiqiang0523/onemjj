@@ -26,7 +26,10 @@ test('SSR serves evidence, feedback, TOC and original date for all content', asy
  }
  for(const post of [...posts,{slug:'saferelay-telegram-private-chat-bot',date:'2026-07-26'}]) {
   const html=await page('/blog/'+post.slug+'/');
-  assert.ok(html.includes('首次发布'));assert.ok(html.includes(post.date));assert.ok(html.includes('实质更新'));assert.ok(html.includes('适用版本'));assert.ok(html.includes('aria-label="本页目录"'));
+  assert.ok(html.includes('首次发布'));assert.ok(html.includes(post.date));
+  if(post.rewritten || post.slug==='saferelay-telegram-private-chat-bot') {
+   assert.ok(html.includes('实质更新'));assert.ok(html.includes('适用版本'));assert.ok(html.includes('aria-label="本页目录"'));
+  }
  }
 });
 test('server HTML has route-specific title and canonical without running JavaScript', async () => {

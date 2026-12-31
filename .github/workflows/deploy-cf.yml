@@ -11,6 +11,7 @@ on:
       - "functions/**"
       - "wrangler.toml"
       - "package.json"
+      - "scripts/sync-blog-posts.mjs"
       - "pnpm-lock.yaml"
       - "tests/**"
       - "tsconfig.json"
@@ -27,7 +28,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  articles:
+    runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.editions.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: editions
+        run: |
+          state=$(node scripts/sync-blog-posts.mjs --check)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          if [ "$state" != ready ]; then echo "Waiting for complete article editions and sitemap" >> "$GITHUB_STEP_SUMMARY"; fi
+
   deploy:
+    needs: articles
+    if: needs.articles.outputs.state == 'ready'
     name: Deploy Cloudflare Pages
     runs-on: ubuntu-latest
     timeout-minutes: 15

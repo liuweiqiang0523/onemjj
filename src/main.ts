@@ -538,7 +538,7 @@ function renderPost() {
         <span class="post-tag-row">${post.tags.map(tag => `<i>${escapeHtml(tag)}</i>`).join('')}</span>
       </div>
     </header>
-    ${renderPostEvidence(post)}
+    ${renderPostEvidence(post, locale)}
     ${renderToc(headings)}
     <div class="post-body">${html}</div>
     <footer class="post-page-footer">

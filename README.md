@@ -28,7 +28,9 @@ pnpm run build
 
 默认内容保存在 `src/default-data.json`，构建时同步发布到 `public/data/default-data.json`。线上后台保存的数据位于 Cloudflare KV 的 `siteData` 键，并优先于默认内容。`pnpm run build` 实际先运行 `scripts/sync-default-data.mjs`，只维护 src 单源，public 是生成镜像；API、SSR 与客户端使用共享 schema/fallback 与精确旧文案迁移，不写回 KV，未知自定义内容和旧刊日期保留。
 
-博客归档只部署已提交的四语稿件，构建和定时部署不再从博客单独覆盖简中正文或追加未翻译文章。需要收录新稿时，手动运行 `pnpm sync:blog` 从公开博客 API 导入技术与工程笔记，复核 slug、原文和 sitemap，补齐另三语，运行测试后一并提交。
+博客归档只部署已提交的四语稿件。后台、API 或定时发布的公开博客文章在四语补齐后，只有「技术」「工程笔记」会引入本站。独立文章直接向 main 的 public/data/posts.json 增加公开原文（slug、date、category、tags、title、excerpt、content）；其他语种原稿放在各自的 posts-*.json 中，若没有简中行也应带日期、分类和标签。该仓库公开，切勿提交草稿、私密或未到期文章。后台 KV 是小报和工具配置，不是文章来源。
+
+发布前检查四个文件与 sitemap。缺译时保留上一次部署，受控发布任务会补齐空缺并通过普通提交再次触发 CI；已填的译文不会被替换。原有 pnpm sync:blog 仅可选，用于导入已经完整的四语博客稿，跳过已存在的 slug。不要往仓库、浏览器或构建环境写入模型密钥。
 
 审校验证：`pnpm test`、`pnpm run typecheck`、`pnpm run test:browser`（需本地预览），以及 Python 3.11+ 的 `python3 scripts/verify-snippets.py`。后者只解析 shell/Python/TOML/JSON/YAML（YAML 使用 Ruby 标准库），凭据程序只离线测拒绝无 TTY 与 redirect，不运行 Docker/安装/模型请求。
 
@@ -78,5 +80,5 @@ npx wrangler pages deploy dist --project-name onemjj --branch main
 - 界面与数据文案：`public/data/i18n-ui.json`（代码内嵌文案字典）与
   `public/data/i18n-data.json`（工具、脚本、笔记、小报与工具指南覆盖层），
   仅在非简体页面加载，简体页面载荷不变。
-- 新增文章或改文案后，需要同步补三语译文到上述文件；sitemap 的博客条目由
+- 新文章自动补译；对已完成稿的独立修改仍需自行校订其他语种。sitemap 的博客条目由
   `scripts/sync-blog-posts.mjs` 生成四语版本。

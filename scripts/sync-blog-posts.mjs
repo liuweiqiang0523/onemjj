@@ -4,7 +4,6 @@ const BLOG_ORIGIN = 'https://blog.onemjj.com';
 const SITE_ORIGIN = 'https://onemjj.com';
 const ALLOWED_CATEGORIES = new Set(['技术', '工程笔记']);
 const LEGACY_BLOG_PATHS = new Set(['/blog/saferelay-telegram-private-chat-bot/']);
-const POSTS_PATH = new URL('../public/data/posts.json', import.meta.url);
 const SITEMAP_PATH = new URL('../public/sitemap.xml', import.meta.url);
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -100,63 +99,57 @@ function updateSitemap(source, posts) {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n');
 }
 
+const localeNames = ['zh-CN', 'zh-TW', 'en', 'ja'];
+const pathFor = (lang) => new URL('../public/data/posts' + (lang === 'zh-CN' ? '' : '-' + lang.toLowerCase()) + '.json', import.meta.url);
+const fields = ['title', 'excerpt', 'content'];
+const complete = (entry) => fields.every(field => typeof entry?.[field] === 'string' && entry[field].trim());
+const publicPost = (entry) => entry && entry.published !== false && entry.listed !== false && !entry.draft && (!entry.publishAt || Date.parse(entry.publishAt) <= Date.now());
+
 async function main() {
-  let existing = [];
-  try {
-    const parsed = JSON.parse(await readFile(POSTS_PATH, 'utf8'));
-    if (Array.isArray(parsed)) existing = parsed;
-  } catch (error) {
-    log(`kept existing data unreadable fallback: ${error instanceof Error ? error.message : String(error)}`);
+  const data = {};
+  for (const lang of localeNames) {
+    const rows = JSON.parse(await readFile(pathFor(lang), 'utf8'));
+    if (!Array.isArray(rows) || new Set(rows.map(row => row.slug)).size !== rows.length) throw new Error('invalid or duplicate rows');
+    data[lang] = rows;
+  }
+  const originals = data['zh-CN'];
+  const sitemap = await readFile(SITEMAP_PATH, 'utf8');
+  if (process.argv.includes('--check')) {
+    const ready = originals.every(post => publicPost(post) && complete(post) && /^[a-z0-9][a-z0-9-]*$/i.test(post.slug))
+      && localeNames.every(lang => data[lang].length === originals.length && originals.every(post => {
+        const row = data[lang].find(item => item.slug === post.slug);
+        return complete(row) && publicPost(row);
+      })) && updateSitemap(sitemap, originals) === sitemap;
+    console.log(ready ? 'ready' : 'pending');
     return;
   }
-
-  let candidates = [];
-  try {
-    const listed = await fetchJson(`${BLOG_ORIGIN}/api/posts`);
-    if (!Array.isArray(listed)) throw new Error('post list is not an array');
-    candidates = listed.filter((post) => post && ALLOWED_CATEGORIES.has(String(post.category ?? '').trim()));
-  } catch (error) {
-    log(`remote list unavailable; using checked-in posts: ${error instanceof Error ? error.message : String(error)}`);
-  }
-
-  const details = [];
-  for (const candidate of candidates) {
-    const slug = String(candidate?.slug ?? '').trim();
-    if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug)) continue;
-    try {
-      const remote = await fetchJson(`${BLOG_ORIGIN}/api/posts/${encodeURIComponent(slug)}`);
-      const normalized = normalizeRemotePost(remote);
-      if (normalized) details.push(normalized);
-    } catch (error) {
-      log(`skipped ${slug}: ${error instanceof Error ? error.message : String(error)}`);
+  if (!process.argv.includes('--sitemap')) {
+    const listed = await fetchJson(BLOG_ORIGIN + '/api/posts');
+    if (!Array.isArray(listed)) throw new Error('invalid source list');
+    for (const post of listed) {
+      if (!publicPost(post) || !ALLOWED_CATEGORIES.has(post.category) || !/^[a-z0-9][a-z0-9-]*$/i.test(post.slug)) continue;
+      if (LEGACY_BLOG_PATHS.has('/blog/' + post.slug + '/') || localeNames.some(lang => data[lang].some(item => item.slug === post.slug))) continue;
+      const url = BLOG_ORIGIN + '/api/posts/' + post.slug;
+      const versions = await Promise.all(localeNames.map(lang => fetchJson(url + '?lang=' + lang)));
+      if (!versions.every((row, index) => complete(row) && row.language === localeNames[index] && row.slug === post.slug && row.id === post.id && row.published === true && row.listed === true && publicPost(row) && row.createdAt === post.createdAt && row.updatedAt === versions[0].updatedAt && row.category === post.category)) continue;
+      const source = normalizeRemotePost(versions[0]);
+      if (!source) continue;
+      Object.assign(source, { title: versions[0].title, content: versions[0].content, excerpt: versions[0].excerpt });
+      originals.push(source);
+      versions.slice(1).forEach(({ slug, title, excerpt, content }, index) => data[localeNames[index + 1]].push({ slug, title, excerpt, content }));
+    }
+    for (const lang of localeNames) {
+      const before = await readFile(pathFor(lang), 'utf8');
+      const after = JSON.stringify(data[lang], null, 2) + '\n';
+      if (after !== before) await writeFile(pathFor(lang), after);
     }
   }
-
-  const bySlug = new Map(existing.filter((post) => post && typeof post.slug === 'string').map((post) => [post.slug, post]));
-  let added = 0;
-  let updated = 0;
-  for (const remote of details) {
-    const local = bySlug.get(remote.slug);
-    if (!local) {
-      bySlug.set(remote.slug, remote);
-      added += 1;
-    } else if (local.syncManaged === true && local.rewritten !== true && local.sourceUpdatedAt !== remote.sourceUpdatedAt) {
-      bySlug.set(remote.slug, remote);
-      updated += 1;
-    }
-  }
-
-  const merged = sorted([...bySlug.values()]);
-  const postsJson = `${JSON.stringify(merged, null, 2)}\n`;
-  const currentPostsJson = `${JSON.stringify(existing, null, 2)}\n`;
-  if (postsJson !== currentPostsJson) await writeFile(POSTS_PATH, postsJson);
-
-  const sitemap = await readFile(SITEMAP_PATH, 'utf8');
-  const nextSitemap = updateSitemap(sitemap, merged);
-  if (nextSitemap !== sitemap) await writeFile(SITEMAP_PATH, nextSitemap);
-  log(`checked ${details.length} technical posts; added ${added}, updated ${updated}, total ${merged.length}`);
+  const next = updateSitemap(sitemap, originals);
+  if (next !== sitemap) await writeFile(SITEMAP_PATH, next);
+  log('total ' + originals.length);
 }
 
-main().catch((error) => {
-  log(`non-fatal sync failure; build continues with checked-in posts: ${error instanceof Error ? error.message : String(error)}`);
+main().catch(() => {
+  console.error('[sync-blog] could not verify the public article set');
+  process.exitCode = 1;
 });

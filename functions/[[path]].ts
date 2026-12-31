@@ -376,7 +376,7 @@ function seoContentZh(path: string, data: any, allPosts: any[] = [], params = ne
 <h1>${titleAnchors}${esc(post.title)}</h1>
 <p>${esc(post.excerpt ?? '')}</p>
 <p>${esc(post.category ?? '')} · ${esc(post.date ?? '')} · 约 ${esc(post.readMinutes ?? '')} 分钟阅读${Array.isArray(post.tags) && post.tags.length ? ` · 标签：${post.tags.map((t: string) => esc(t)).join('、')}` : ''}</p>
-${renderPostEvidence(post)}
+${renderPostEvidence(post, locale)}
 ${renderToc(headings)}
 <div class="post-body">${html}</div>
 <nav aria-label="上下篇">${prev ? `<a href="/blog/${esc(prev.slug)}/">上一篇：${esc(prev.title)}</a> ` : ''}${next ? `<a href="/blog/${esc(next.slug)}/">下一篇：${esc(next.title)}</a>` : ''}</nav>

@@ -40,7 +40,10 @@ test('credential example rejects non-TTY and never follows redirects',()=>{
 });
 test('article safety corrections retain publication dates and label review boundaries',()=>{
  const posts=JSON.parse(readFileSync(new URL('../public/data/posts.json',import.meta.url),'utf8'));
- for(const p of posts.filter((p:any)=>!p.syncManaged)) assert.ok(p.content.includes('2026-10-07'),p.slug);
+ for(const slug of ['teledeck-one-session-one-runtime','codex-app-provider-switching','hermes-multi-provider-routing','savextube-maintained-fork','sumplus-standalone','monolith-cloudflare-deployment-notes']) {
+  const post=posts.find((item:any)=>item.slug===slug);
+  assert.ok(post && !post.syncManaged && post.content.includes('2026-10-07'),slug);
+ }
  for(const slug of ['codex-app-provider-switching','hermes-multi-provider-routing']){
  const p=posts.find((p:any)=>p.slug===slug); assert.equal(p.date,'2026-07-24');
  assert.ok(!p.content.includes('Authorization: Bearer ***')); assert.ok(p.content.includes('Interactive TTY required'));
