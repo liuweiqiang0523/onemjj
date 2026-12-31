@@ -368,12 +368,12 @@ function seoContentZh(path: string, data: any, allPosts: any[] = [], params = ne
     const slug = decodeURIComponent(clean.slice('/blog/'.length));
     const post = allPosts.find((p: any) => p?.slug === slug);
     if (post) {
-      const { html, headings } = renderPostMarkdown(post);
+      const { html, headings, titleAnchors } = renderPostMarkdown(post);
       const idx = allPosts.findIndex((p: any) => p?.slug === slug);
       const prev = idx > 0 ? allPosts[idx - 1] : null;
       const next = idx >= 0 && idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
       return `<article>
-<h1>${esc(post.title)}</h1>
+<h1>${titleAnchors}${esc(post.title)}</h1>
 <p>${esc(post.excerpt ?? '')}</p>
 <p>${esc(post.category ?? '')} · ${esc(post.date ?? '')} · 约 ${esc(post.readMinutes ?? '')} 分钟阅读${Array.isArray(post.tags) && post.tags.length ? ` · 标签：${post.tags.map((t: string) => esc(t)).join('、')}` : ''}</p>
 ${renderPostEvidence(post)}

@@ -224,6 +224,10 @@ footer{text-align:center;color:var(--muted);padding:24px 12px 40px}
 .post-toc a{color:var(--callout-link);text-decoration:none;font-size:15px;line-height:1.6}
 .post-toc a:hover{text-decoration:underline}
 .post-body{padding:8px 0 4px;overflow-wrap:anywhere}
+.post-body table{display:block;width:fit-content;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:0 0 18px;line-height:1.6}
+.post-body td,.post-body th{min-width:8em;padding:8px 12px;border:1px solid var(--table-line);text-align:left;vertical-align:top}
+.post-body th{background:var(--table-bg)}
+.post-anchor{display:block;height:0;scroll-margin-top:80px}
 .post-body h2{font-size:28px;letter-spacing:-.6px;margin:34px 0 14px;color:var(--ink);scroll-margin-top:80px}
 .post-body h3{font-size:21px;margin:26px 0 10px;color:var(--ink);scroll-margin-top:80px}
 .post-body p,.post-body li{font-size:17px;line-height:1.85;color:var(--post-ink)}

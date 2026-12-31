@@ -30,7 +30,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await expect(page.locator('.headline')).toContainText('12 张合成图');
  await page.getByRole('link',{name:'TeleDeck Quote 升级后，怎么验证图片没裁错 →'}).click();
  await expect(page).toHaveURL(/\/blog\/teledeck-quote-crop\/$/);
- await expect(page.locator('.post-body')).toContainText('12 对裁剪结果的哈希逐一相同');
+ await expect(page.locator('.post-body')).toContainText('12 对裁剪结果的哈希值全部一致');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.goBack();
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
@@ -38,7 +38,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await expect(page.locator('.weekly header')).toContainText('ISSUE 014');
  await expect(page.locator('.headline')).toContainText('npm audit --omit=dev');
  await page.getByRole('link',{name:'TeleDeck 开发依赖告警修复 →'}).click();
- await expect(page.locator('.post-body')).toContainText('直接命中公告的包有 2 个');
+ await expect(page.locator('.post-body')).toContainText('直接命中公告的包仅有 2 个');
  await expect(page.locator('.post-body a[href^="https://github.com/advisories/GHSA-"]')).toHaveCount(5);
  await page.goBack();
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
@@ -46,7 +46,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await expect(page.locator('.weekly header')).toContainText('ISSUE 013');
  await expect(page.locator('.headline')).toContainText('断点');
  await page.getByRole('link',{name:'TeleDeck 恢复回滚与断点补转 →'}).click();
- await expect(page.locator('.post-body')).toContainText('连续处理完的位置');
+ await expect(page.locator('.post-body')).toContainText('连续处理完毕的位置');
  await page.goBack();
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第012期归档 · 2026-12-26 →'}).click();

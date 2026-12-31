@@ -33,6 +33,7 @@ function inline(text: string): string {
   out = out.replaceAll('[YouAPI](https://www.youpai.de)', '<a href="https://www.youpai.de">YouAPI</a>');
   out = out.replace(/!\[([^\]\n]*)\]\((https:\/\/blog\.onemjj\.com\/cdn\/uploads\/[\w.-]+\.(?:png|jpe?g|webp))\)/gi, '<img src="$2" alt="$1" loading="lazy" />');
   out = out.replace(/\[([^\]\n]+)\]\((https:\/\/(?:hermes-agent\.nousresearch\.com|github\.com|blog\.onemjj\.com|onemjj\.com)\/[\w./#-]+|\/(?:blog|weekly|tools|solutions)\/[\w./#-]*)\)/g, '<a href="$2">$1</a>');
+  out = out.replace(/&lt;(https:\/\/(?:github\.com|blog\.onemjj\.com)(?:\/[\w./#-]*)?)&gt;/g, '<a href="$1">$1</a>');
   return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);
 }
 
@@ -52,11 +53,17 @@ function headingId(text: string, used: Set<string>): string {
 
 export type Heading = { id: string; text: string; level: number };
 
-export function renderMarkdown(md: string, source: Heading[] = []): { html: string; headings: Heading[] } {
+function tableCells(line: string): string[] {
+  const row = line.trim();
+  return row.startsWith('|') && row.endsWith('|') ? row.slice(1, -1).split('|').map(cell => cell.trim()) : [];
+}
+
+export function renderMarkdown(md: string, source: Heading[] = [], anchors: string[][] = []): { html: string; headings: Heading[] } {
   const lines = String(md ?? '').split('\n');
   const parts: string[] = [];
   const headings: Heading[] = [];
   const usedIds = new Set<string>();
+  const reserved = new Set(anchors.flat());
 
   let para: string[] = [];
   let list: string[] = [];
@@ -101,6 +108,25 @@ export function renderMarkdown(md: string, source: Heading[] = []): { html: stri
 
     if (!trimmed) { flushAll(); continue; }
 
+    if (trimmed.startsWith('|')) {
+      const columns = tableCells(trimmed);
+      const divider = tableCells(lines[i + 1] ?? '');
+      if (columns.length && columns.length === divider.length && divider.every(cell => /^:?-{3,}:?$/.test(cell))) {
+        flushAll();
+        const header = columns.map(cell => `<th scope="col">${inline(escapeHtml(cell))}</th>`).join('');
+        const rows: string[] = [];
+        i++;
+        while (i + 1 < lines.length) {
+          const cells = tableCells(lines[i + 1]);
+          if (cells.length !== columns.length) break;
+          rows.push('<tr>' + cells.map(cell => '<td>' + inline(escapeHtml(cell)) + '</td>').join('') + '</tr>');
+          i++;
+        }
+        parts.push('<table><thead><tr>' + header + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>');
+        continue;
+      }
+    }
+
     const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       flushAll();
@@ -108,11 +134,16 @@ export function renderMarkdown(md: string, source: Heading[] = []): { html: stri
       const text = heading[2].trim();
       const translatedId = headingId(text, usedIds);
       const id = source[headings.length]?.id ?? translatedId;
-      if (translatedId !== id && !source.some(item => item.id === translatedId)) {
-        parts.push(`<span id="${escapeHtml(translatedId)}"></span>`);
+      const aliases = new Set(anchors[headings.length] ?? []);
+      if (!reserved.has(translatedId)) aliases.add(translatedId);
+      let targets = '';
+      for (const alias of aliases) {
+        if (alias !== id && !source.some(item => item.id === alias)) {
+          targets += `<span class="post-anchor" id="${escapeHtml(alias)}" aria-hidden="true"></span>`;
+        }
       }
       headings.push({ id, text, level });
-      parts.push(`<h${level} id="${escapeHtml(id)}">${inline(escapeHtml(text))}</h${level}>`);
+      parts.push(`${targets}<h${level} id="${escapeHtml(id)}">${inline(escapeHtml(text))}</h${level}>`);
       continue;
     }
 

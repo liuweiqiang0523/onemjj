@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   alternateLinks, canonicalUrl, localePath, localizePosts, localizeSiteData,
-  parseLocalePath, setDictionaries, translateHtml, translateText,
+  parseLocalePath, renderPostMarkdown, setDictionaries, translateHtml, translateText,
 } from '../src/i18n.ts';
 import { onRequest } from '../functions/[[path]].ts';
 
@@ -38,6 +38,7 @@ test('zh rendering is untouched, other locales translate and prefix links', () =
   assert.equal(translateText('隐私政策｜OneMJJ', 'en'), 'Privacy Policy｜OneMJJ');
   const toc = '<a href="#全部工具">全部</a><h2 id="全部工具">全部</h2>';
   assert.equal(translateHtml(toc, 'en'), '<a href="#全部工具">All</a><h2 id="全部工具">All</h2>');
+  assert.equal(translateText('全部観たわけではない。', 'ja'), '全部観たわけではない。');
   const switcher = '<div class="lang-switch"><a href="/" hreflang="zh-CN">简体</a><a href="/zh-tw/" hreflang="zh-TW">繁體</a><a href="/en/" hreflang="en">EN</a><a href="/ja/" hreflang="ja">日本語</a></div>';
   for (const locale of ['zh-TW', 'en', 'ja'] as const) {
     const out = translateHtml(switcher, locale);
@@ -57,8 +58,42 @@ test('every post has zh-TW, en and ja text with identical code and links', () =>
       assert.ok(other.title && other.excerpt && other.content, file + ' ' + post.slug);
       const code = (s: string) => s.match(/```[\s\S]*?```/g) ?? [];
       assert.deepEqual(code(other.content), code(post.content), file + ' code ' + post.slug);
+      const links = (body: string) => body.match(/\]\([^)]+\)|<https?:\/\/[^>\s]+>/g) ?? [];
+      assert.deepEqual(links(other.content), links(post.content), file + ' links ' + post.slug);
     }
   }
+});
+
+test('reviewed articles retain all published fragments and editorial notes in every locale', () => {
+  const originals = JSON.parse(read('public/data/posts.json'));
+  const anchors = JSON.parse(read('src/post-anchors.json'));
+  for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja'] as const) {
+    const localized = locale === 'zh-CN' ? originals : JSON.parse(read('public/data/posts-' + locale.toLowerCase() + '.json'));
+    const posts = localizePosts(originals, localized, locale);
+    for (const [slug, previous] of Object.entries(anchors) as [string, {title:string[];sections:string[][]}][]) {
+      const post = posts.find(item => item.slug === slug);
+      assert.ok(post && post.rewritten, slug);
+      const { html, headings, titleAnchors } = renderPostMarkdown(post as {slug:string;content:string});
+      assert.equal(headings.length, previous.sections.length, slug);
+      const ids = Array.from((titleAnchors + html).matchAll(/ id="([^"]+)"/g), match => match[1]);
+      assert.equal(new Set(ids).size, ids.length, slug);
+      for (const id of [...previous.title, ...previous.sections.flat()]) assert.ok(ids.includes(id), slug + ' #' + id);
+      if (!post.syncManaged) assert.match(post.content.split('\n')[0], /2026-10-07/);
+      if (slug === 'teledeck-one-session-one-runtime') {
+        assert.match(post.content.split('\n')[2], /160/);
+        assert.match(post.content.slice(post.content.lastIndexOf('\n## ')), /2026-10-05[\s\S]+312/);
+      }
+      if (slug === 'monolith-cloudflare-deployment-notes') assert.match(post.content, /^> [^\n]*2026-11-26/m);
+    }
+  }
+});
+
+test('pipe tables preserve inline code, escape markup and do not parse fenced examples', () => {
+  const markdown = '| A | B |\n|---|---|\n| <b> | \x60value\x60 |';
+  const { html } = renderPostMarkdown({ slug: 'fixture', content: markdown + '\n\n\x60\x60\x60\n' + markdown + '\n\x60\x60\x60' });
+  assert.equal(html.match(/<table>/g)?.length, 1);
+  assert.ok(html.includes('<th scope="col">A</th>'));
+  assert.ok(html.includes('<td>&lt;b&gt;</td><td><code>value</code></td>'));
 });
 
 test('site data overlays localize tools and weekly papers', () => {

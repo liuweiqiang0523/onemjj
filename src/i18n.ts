@@ -11,6 +11,7 @@
  */
 
 import { escapeHtml, renderMarkdown } from './markdown';
+import anchors from './post-anchors.json';
 
 export type Locale = 'zh-CN' | 'zh-TW' | 'en' | 'ja';
 export type TranslatedLocale = Exclude<Locale, 'zh-CN'>;
@@ -107,6 +108,7 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\
  * back into the translation at the same placeholder positions.
  */
 function applyEntry(text: string, key: string, translation: string): string {
+  if (key === '全部') return text.replaceAll('>全部<', '>' + translation + '<');
   if (!key.includes('{')) {
     return text.includes(key) ? text.split(key).join(translation) : text;
   }
@@ -300,7 +302,9 @@ export function localizePosts<T extends Record<string, any>>(
   });
 }
 
-export function renderPostMarkdown(post: { content: string; sourceContent?: string }) {
+export function renderPostMarkdown(post: { slug: string; content: string; sourceContent?: string }) {
   const source = post.sourceContent ? renderMarkdown(post.sourceContent).headings : [];
-  return renderMarkdown(post.content, source);
+  const previous = anchors[post.slug as keyof typeof anchors];
+  const titleAnchors = previous?.title.map(id => '<span class="post-anchor" id="' + escapeHtml(id) + '" aria-hidden="true"></span>').join('') ?? '';
+  return { ...renderMarkdown(post.content, source, previous?.sections), titleAnchors };
 }

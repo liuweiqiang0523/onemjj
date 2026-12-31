@@ -522,7 +522,7 @@ function renderBlog() {
 function renderPost() {
   const post = currentPost;
   if (!post) return renderBlog();
-  const { html, headings } = renderPostMarkdown(post);
+  const { html, headings, titleAnchors } = renderPostMarkdown(post);
   const index = posts.findIndex(p => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
   const next = index >= 0 && index < posts.length - 1 ? posts[index + 1] : null;
@@ -530,7 +530,7 @@ function renderPost() {
     <a class="back" href="/blog/" data-route>← 全部文章</a>
     <header class="post-page-header">
       <span class="eyebrow">${escapeHtml(post.category)}</span>
-      <h1>${escapeHtml(post.title)}</h1>
+      <h1>${titleAnchors}${escapeHtml(post.title)}</h1>
       <p class="post-lead">${escapeHtml(post.excerpt)}</p>
       <div class="post-meta">
         <time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date.replaceAll('-', '.'))}</time>
