@@ -36,7 +36,7 @@ test('zh rendering is untouched, other locales translate and prefix links', () =
 
 test('every post has zh-TW, en and ja text with identical code and links', () => {
   const posts = JSON.parse(read('public/data/posts.json'));
-  assert.equal(posts.length, 25);
+  assert.equal(posts.length, 26);
   for (const file of ['posts-zh-tw.json', 'posts-en.json', 'posts-ja.json']) {
     const translated = JSON.parse(read('public/data/' + file));
     assert.deepEqual(translated.map((p: any) => p.slug).sort(), posts.map((p: any) => p.slug).sort(), file);

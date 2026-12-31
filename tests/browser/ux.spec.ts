@@ -32,8 +32,9 @@ test('search, category filter, clipboard and primary navigation work', async ({ 
 for (const width of [1440, 768, 390, 320]) test(`console uses primary link styling and opens the login page at ${width}px`, async ({ page }) => {
  await page.setViewportSize({ width, height: 900 });
  await page.goto('/');
- const links = page.locator('.top > div a');
- await expect(links).toHaveText(['首页', '站内文章', '小报', '控制台', '简体', '繁體', 'EN', '日本語']);
+ const links = page.locator('.top > div:not(.lang-switch) a');
+ await expect(links).toHaveText(['首页', '站内文章', '小报', '控制台']);
+ await expect(page.locator('.top > .lang-switch a')).toHaveText(['简体', '繁體', 'EN', '日本語']);
  if (width <= 600) {
   const brand = await page.locator('.brand').boundingBox();
   const nav = await links.first().boundingBox();

@@ -1,0 +1,23 @@
+{
+  "issue": "017",
+  "date": "2026-12-31",
+  "headlineTag": "工程小报 · 自托管",
+  "headlineTitle": "给备份任务换台机器，别急着点「立即运行」",
+  "headlineBody": "我把 Codex、Hermes 和 Orca 收到 Mac mini 上，各台机器的 Bot 也搬了过来。交接备份那天，我没手动跑。等到点再看，Mac 执行了一次，旧端零次，当天只有一份新快照。",
+  "sections": [
+    {
+      "title": "同名技能，留哪一份？",
+      "body": "NAS 上 202 个技能名对应 244 个正文版本。我都留下来供检索，没让新 Bot 自动启用。两台服务器的 115 条 Codex 会话和 14 条 Orca 聊天也归了档。"
+    },
+    {
+      "title": "恢复了文件，没重装 NAS",
+      "body": "我在隔离目录恢复了 400/400 个文件，检查了 7 个 SQLite 库，完整解码了 PostgreSQL 备份。这一轮没做整机恢复。以后 Mac 离线，NAS 自己的任务还会跑，交给 Mac 的那部分就得等了。"
+    }
+  ],
+  "links": [
+    {
+      "label": "我用一台 Mac mini 管理四台机器 →",
+      "url": "/blog/mac-mini-four-machines/"
+    }
+  ]
+}

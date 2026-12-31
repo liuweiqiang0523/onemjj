@@ -2,10 +2,19 @@ import { test, expect } from './fixtures';
 import { readFileSync } from 'node:fs';
 const legacy = JSON.parse(readFileSync(new URL('../../src/weekly-002.json', import.meta.url), 'utf8'));
 for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wizard at ${width}px`, async ({ page }) => {
- test.setTimeout(60000);
+ test.setTimeout(90000);
  await page.setViewportSize({width,height:900});
  await page.goto('/');
  await page.getByRole('link',{name:'小报',exact:true}).click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
+ await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-31');
+ await expect(page.locator('.headline')).toContainText('当天只有一份新快照');
+ await page.getByRole('link',{name:'我用一台 Mac mini 管理四台机器 →'}).click();
+ await expect(page).toHaveURL(new URL('/blog/mac-mini-four-machines/', page.url()).href);
+ await expect(page.locator('.post-body')).toContainText('400/400 个文件');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ await page.goBack();
+ await page.getByRole('link',{name:'第016期归档 · 2026-12-30 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
  await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-30');
  await expect(page.locator('.headline')).toContainText('完整摘要');
@@ -15,6 +24,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await expect(page.locator('.post-body').getByRole('link',{name:'YouAPI',exact:true})).toHaveAttribute('href','https://www.youpai.de');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.goBack();
+ await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第015期归档 · 2026-12-27 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 015');
  await expect(page.locator('.headline')).toContainText('12 张合成图');
@@ -92,9 +102,9 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  }
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
- await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
  await page.getByRole('link',{name:'打开自托管方案向导 →'}).click();
  await expect(page).toHaveURL(/\/solutions\/$/);
- await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
+ await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
  await page.goto('/weekly/999/'); await expect(page.locator('h1')).toContainText(/404|这页不存在/);
 });
