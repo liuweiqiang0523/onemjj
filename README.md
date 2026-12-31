@@ -73,7 +73,7 @@ npx wrangler pages deploy dist --project-name onemjj --branch main
 带语言切换、canonical、hreflang 与四语 sitemap。实现见 `src/i18n.ts`：
 
 - 文章：`public/data/posts.json` 为改写后的简体；`posts-zh-tw.json` / `posts-en.json` /
-  `posts-ja.json` 按 slug 覆盖标题、摘要与正文。改写过的文章已去掉 `syncManaged`，
+  `posts-ja.json` 按 slug 覆盖标题、摘要与正文。改写过的文章带 `rewritten: true`，
   博客同步脚本不会再覆盖它们；新同步的文章在译文补齐前，其他语言下显示简体原文。
 - 界面与数据文案：`public/data/i18n-ui.json`（代码内嵌文案字典）与
   `public/data/i18n-data.json`（工具、脚本、笔记、小报与工具指南覆盖层），

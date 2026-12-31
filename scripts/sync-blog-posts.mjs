@@ -140,7 +140,7 @@ async function main() {
     if (!local) {
       bySlug.set(remote.slug, remote);
       added += 1;
-    } else if (local.syncManaged === true && local.sourceUpdatedAt !== remote.sourceUpdatedAt) {
+    } else if (local.syncManaged === true && local.rewritten !== true && local.sourceUpdatedAt !== remote.sourceUpdatedAt) {
       bySlug.set(remote.slug, remote);
       updated += 1;
     }
