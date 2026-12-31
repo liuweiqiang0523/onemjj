@@ -2,12 +2,12 @@
   "issue": "005",
   "date": "2026-11-26",
   "headlineTag": "工程小报 · 家庭服务与个人档案",
-  "headlineTitle": "服务搬了家，记录也该安顿好",
-  "headlineBody": "这期不堆新工具，整理最近三件有联系的事：把媒体服务交给 NAS，给 Mac 留一份真能打开的备份，再把观看记录从播放器里拆出来。共同的取舍是：运行成功和验收通过分开记，缺失的数据别拿漂亮图表补齐。",
+  "headlineTitle": "媒体搬去 NAS，观影记录留在哪儿？",
+  "headlineBody": "媒体服务搬去 NAS 后，我重新划了 Mac 的备份范围，又把观影记录从播放器里拆出来。三件事都得记两笔：程序跑完了什么，我亲手验过什么。至于哪天看的电影，找不到日期就让它空着。",
   "sections": [
     {
-      "title": "家庭服务：迁的是责任，不只是容器",
-      "body": "媒体服务迁到 NAS，开发工具与 AI 入口留在 Mac。迁移的重点不是重拉镜像，而是确认配置、数据库、持久化目录和读写路径一起搬到了正确位置。扫描出片库条目、展示封面、实际播放是三种不同验收，不能只看到首页正常就清理旧端。\nPlex 这次没有继续运行，约 14 GB 旧数据做了冷归档。归档保留的是找回历史的机会，不是已启动验证的热备。跨机器调用仍有网络依赖，NAS 端也需要自己的备份，不能把“搬走了”当成“以后不用维护”。"
+      "title": "封面出来了，先别删旧机器上的数据",
+      "body": "媒体交给 NAS，开发工具和 AI 入口仍在 Mac。我挨个核对配置、数据库、持久化目录和实际读写路径。拉完镜像，能扫出片单是一关，能显示封面是第二关，点开能播才过第三关。只看首页就清理旧端，我可不敢。\nPlex 这次没有继续运行，约 14 GB 旧数据做了冷归档。归档保留的是找回历史的机会，不是已启动验证的热备。跨机器调用仍有网络依赖，NAS 端也需要自己的备份，不能把“搬走了”当成“以后不用维护”。"
     },
     {
       "title": "加密备份：文件一致，不等于能恢复",
@@ -23,8 +23,17 @@
     }
   ],
   "links": [
-    { "label": "家用服务迁到 NAS →", "url": "/blog/homelab-nas-migration-notes/" },
-    { "label": "Mac mini 加密备份与恢复 →", "url": "/blog/macmini-encrypted-backup-restore/" },
-    { "label": "幕迹：自建观影档案 →", "url": "/blog/building-mutrace-viewing-archive/" }
+    {
+      "label": "家用服务迁到 NAS →",
+      "url": "/blog/homelab-nas-migration-notes/"
+    },
+    {
+      "label": "Mac mini 加密备份与恢复 →",
+      "url": "/blog/macmini-encrypted-backup-restore/"
+    },
+    {
+      "label": "幕迹：自建观影档案 →",
+      "url": "/blog/building-mutrace-viewing-archive/"
+    }
   ]
 }

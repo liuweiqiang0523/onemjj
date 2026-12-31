@@ -3,7 +3,6 @@ import guides from './tool-guides.json';
 const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const list = (items: string[], tag = 'ul') => `<${tag}>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</${tag}>`;
 
-/** Recovered verbatim from the production bundle archived on 2026-10-05. */
 export function renderToolGuide(id: string, localized?: any): string {
  const guide = localized ?? guides[id as keyof typeof guides];
  if (!guide) return '';

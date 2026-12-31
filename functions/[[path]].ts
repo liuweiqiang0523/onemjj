@@ -648,11 +648,12 @@ export async function onRequest({ request, env, next }: { request: Request; env:
   const body = page.ok ? await page.text() : '<!doctype html><title>404 Not Found</title><p>404 Not Found</p>';
   if (locale !== 'zh-CN') await loadDictionaries(env, url);
   const localized = translateHtml(body.replace('<html lang="zh-CN">', `<html lang="${locale}">`), locale);
-  return new Response(localized, {
+  return new Response(localized.replace(`hreflang="${locale}"`, `hreflang="${locale}" aria-current="true"`), {
     status: 404,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store, max-age=0',
+      'content-language': locale,
       ...SECURITY_HEADERS,
       'x-robots-tag': 'noindex, nofollow, noarchive',
     },

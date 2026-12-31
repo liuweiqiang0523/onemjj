@@ -2,12 +2,12 @@
   "issue": "017",
   "date": "2026-12-31",
   "headlineTag": "工程小报 · 自托管",
-  "headlineTitle": "给备份任务换台机器，别急着点「立即运行」",
-  "headlineBody": "我把 Codex、Hermes 和 Orca 收到 Mac mini 上，各台机器的 Bot 也搬了过来。交接备份那天，我没手动跑。等到点再看，Mac 执行了一次，旧端零次，当天只有一份新快照。",
+  "headlineTitle": "备份交给 Mac mini，等闹钟响一次再说",
+  "headlineBody": "Codex、Hermes、Orca 和几台机器上的 Bot 都搬到 Mac mini 了。轮到交接备份，我忍住没点「立即运行」。手动跑通也看不出旧端会不会再跑一遍。等到点一查，Mac 一次，旧端零次，当天只有一份新快照。",
   "sections": [
     {
-      "title": "同名技能，留哪一份？",
-      "body": "NAS 上 202 个技能名对应 244 个正文版本。我都留下来供检索，没让新 Bot 自动启用。两台服务器的 115 条 Codex 会话和 14 条 Orca 聊天也归了档。"
+      "title": "同一个技能名，正文却有好几版",
+      "body": "NAS 上数出 202 个技能名，按正文一分却有 244 个版本。我都存起来备查，没替新 Bot 自动启用。两台服务器上的 115 条 Codex 会话、14 条 Orca 聊天也一起归档了。"
     },
     {
       "title": "恢复了文件，没重装 NAS",

@@ -14,11 +14,33 @@ import issue010 from './weekly-010.json';
 import issue009 from './weekly-009.json';
 import issue008 from './weekly-008.json';
 import issue007 from './weekly-007.json';
+import originals from './weekly-originals.json';
 import type { SiteData, Weekly } from './data';
+
+const issues: Record<string, Weekly> = Object.fromEntries([
+ legacy, latest, issue004, issue005, issue006, issue007, issue008, issue009, issue010,
+ issue011, issue012, issue013, issue014, issue015, issue016, issue017,
+].map(paper => [paper.issue, paper]));
+
+function refreshIssue(paper: Weekly) {
+ const previous = originals[paper.issue as keyof typeof originals];
+ const current = issues[paper.issue];
+ if (!previous || !current || paper.date !== current.date || paper.headlineTag !== current.headlineTag ||
+     paper.headlineTitle !== previous.headlineTitle || paper.headlineBody !== previous.headlineBody) return;
+ if ('firstSection' in previous) {
+  const section = paper.sections?.[0];
+  if (!section || section.title !== previous.firstSection.title || section.body !== previous.firstSection.body || !current.sections) return;
+  Object.assign(section, current.sections[0]);
+ }
+ paper.headlineTitle = current.headlineTitle;
+ paper.headlineBody = current.headlineBody;
+}
 
 /** Read-time promotion only: no KV writes, exact known editorial fields, admin 003 edits win. */
 export function promoteWeekly<T extends Record<string, any>>(data: T): T {
  const w = data.weekly;
+ if (w) refreshIssue(w);
+ for (const archive of data.weeklyArchives ?? []) refreshIssue(archive);
  if (w && !w.sections && !w.tools && !w.notes
   && Object.keys(w).every(key => key in legacy)
   && (!w.updated || w.updated === legacy.updated)

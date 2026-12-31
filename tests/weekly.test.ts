@@ -52,6 +52,22 @@ const data = JSON.parse(readFileSync(new URL('../src/default-data.json', import.
 const archive = JSON.parse(readFileSync(new URL('../src/weekly-002.json', import.meta.url), 'utf8'));
 const { tools, notes, ...original } = archive;
 const snapshot = { ...structuredClone(data), weekly: original, tools: [...tools, ...data.tools.slice(8)], notes, weeklyArchives: [] };
+test('previous editorial copy upgrades on read, including KV 002, without replacing archive corrections', () => {
+ const previous = JSON.parse(readFileSync(new URL('../src/weekly-originals.json', import.meta.url), 'utf8'));
+ const stored = structuredClone(snapshot);
+ Object.assign(stored.weekly, previous['002']);
+ assert.deepEqual(refreshPublicContent(stored), refreshPublicContent(snapshot));
+ for (const paper of [data.weekly, ...data.weeklyArchives.slice(1)]) {
+  const archived = structuredClone(paper);
+  const { firstSection, ...headline } = previous[paper.issue];
+  Object.assign(archived, headline);
+  archived.sections[0] = firstSection;
+  const record = { weeklyArchives: [archived] };
+  assert.deepEqual(refreshPublicContent(record).weeklyArchives[0], paper);
+  archived.sections[0].body += '勘误';
+  assert.deepEqual(refreshPublicContent(record), record);
+ }
+});
 test('Arena migration changes only the known link in the AI tool and issue 002', async () => {
  const stored = structuredClone(snapshot);
  const oldURL = 'https://lmarena.ai/';

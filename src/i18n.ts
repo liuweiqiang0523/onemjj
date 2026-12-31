@@ -160,10 +160,10 @@ export function localizeLinks(html: string, locale: Locale): string {
 export function translateHtml(html: string, locale: Locale): string {
   if (locale === 'zh-CN' || !html) return localizeLinks(html, locale);
   const protectedParts: string[] = [];
-  let result = html.replace(/(<div class="post-body">)([\s\S]*?)(?=<\/div>)|((?:value|data-cat|data-copy)=")([^"]*)(?=")|(<code[^>]*>)([^<]*)(?=<\/code>)/g,
+  let result = html.replace(/(<div class="post-body">)([\s\S]*?)(?=<\/div>)|((?:value|data-cat|data-copy|id|href(?=="#))=")([^"]*)(?=")|(<code[^>]*>)([^<]*)(?=<\/code>)/g,
     (match, body, markdown, attribute, value, code, command) => {
       if (code && (command === '内容介绍 · 非实时可用性监测' || command === 'curl ... | sh')) return match;
-      if (attribute && value.startsWith('OneMJJ 内容反馈')) return match;
+      if (attribute && (attribute === 'id="' || attribute === 'href="') && !/\p{Script=Han}/u.test(value)) return match;
       return `${body ?? attribute ?? code}\x00${protectedParts.push(markdown ?? value ?? command) - 1}\x00`;
     });
   for (const [key, entry] of sortedUiEntries) {

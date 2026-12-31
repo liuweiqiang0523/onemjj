@@ -36,6 +36,8 @@ test('zh rendering is untouched, other locales translate and prefix links', () =
   assert.ok(en.includes('href="/admin/"'), en);
   assert.ok(!en.includes('站内文章'), en);
   assert.equal(translateText('隐私政策｜OneMJJ', 'en'), 'Privacy Policy｜OneMJJ');
+  const toc = '<a href="#全部工具">全部</a><h2 id="全部工具">全部</h2>';
+  assert.equal(translateHtml(toc, 'en'), '<a href="#全部工具">All</a><h2 id="全部工具">All</h2>');
   const switcher = '<div class="lang-switch"><a href="/" hreflang="zh-CN">简体</a><a href="/zh-tw/" hreflang="zh-TW">繁體</a><a href="/en/" hreflang="en">EN</a><a href="/ja/" hreflang="ja">日本語</a></div>';
   for (const locale of ['zh-TW', 'en', 'ja'] as const) {
     const out = translateHtml(switcher, locale);
@@ -67,6 +69,33 @@ test('site data overlays localize tools and weekly papers', () => {
   assert.equal(en.tools[0].links.length, data.tools[0].links.length);
   assert.notEqual(en.weekly.headlineTitle, data.weekly.headlineTitle);
   assert.equal(localizeSiteData(data, 'zh-CN'), data);
+});
+
+test('translated editions cover every weekly section, related link and guide step', () => {
+  const data = JSON.parse(read('src/default-data.json'));
+  const guides = JSON.parse(read('src/tool-guides.json'));
+  for (const locale of ['zh-TW', 'en', 'ja']) {
+    for (const paper of [data.weekly, ...data.weeklyArchives]) {
+      const translation = dataDict.weekly[paper.issue][locale];
+      assert.ok(translation.headlineTitle && translation.headlineBody);
+      for (const group of ['notes', 'sections', 'links', 'tools']) {
+        for (const [index, item] of (paper[group] ?? []).entries()) {
+          const translated = translation[group][index];
+          for (const key of ['title', 'label', 'name', 'desc', 'body']) {
+            if (item[key] && !(group === 'tools' && key === 'body')) assert.ok(translated[key], [locale, paper.issue, group, key].join(' '));
+          }
+        }
+      }
+    }
+    for (const id of Object.keys(guides)) {
+      const guide = dataDict.site.toolGuides[id][locale];
+      assert.ok(guide.audience && guide.maintainer);
+      for (const group of ['workflow', 'reading', 'pitfalls', 'safety']) {
+        assert.equal(guide[group].length, guides[id][group].length);
+        assert.ok(guide[group].every(Boolean));
+      }
+    }
+  }
 });
 
 test('localized posts overlay by slug and translate labels', () => {
