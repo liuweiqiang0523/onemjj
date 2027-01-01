@@ -6,6 +6,15 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await page.setViewportSize({width,height:900});
  await page.goto('/');
  await page.getByRole('link',{name:'小报',exact:true}).click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 018');
+ await expect(page.locator('time')).toHaveAttribute('datetime','2027-01-01');
+ await expect(page.locator('.headline')).toContainText('浏览器左下角');
+ await page.getByRole('link',{name:'切换语言后，我还想接着读刚才那一段 →'}).click();
+ await expect(page).toHaveURL(new URL('/blog/keep-your-place-when-switching-languages/', page.url()).href);
+ await expect(page.locator('.post-body')).toContainText('空前缀也是个选择');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ await page.goBack();
+ await page.getByRole('link',{name:'第017期归档 · 2026-12-31 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
  await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-31');
  await expect(page.locator('.headline')).toContainText('当天只有一份新快照');
@@ -14,6 +23,7 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  await expect(page.locator('.post-body')).toContainText('400/400 个文件');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.goBack();
+ await page.getByRole('link',{name:'返回最新一期 →'}).click();
  await page.getByRole('link',{name:'第016期归档 · 2026-12-30 →'}).click();
  await expect(page.locator('.weekly header')).toContainText('ISSUE 016');
  await expect(page.locator('time')).toHaveAttribute('datetime','2026-12-30');
@@ -102,9 +112,22 @@ for (const width of [1440, 390, 320]) test(`weekly entry, archive, return and wi
  }
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  await page.getByRole('link',{name:'返回最新一期 →'}).click();
- await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 018');
  await page.getByRole('link',{name:'打开自托管方案向导 →'}).click();
  await expect(page).toHaveURL(/\/solutions\/$/);
- await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
+ await page.goBack(); await expect(page.locator('.weekly header')).toContainText('ISSUE 018');
  await page.goto('/weekly/999/'); await expect(page.locator('h1')).toContainText(/404|这页不存在/);
+});
+
+for (const prefix of ['/zh-tw', '/en', '/ja']) test(`weekly article and archive links keep ${prefix}`, async ({ page }) => {
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(prefix+'/weekly/');
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 018');
+ await expect(page.locator('.weekly .headline')).not.toContainText('浏览器左下角');
+ await expect(page.locator('.weekly a[href="'+prefix+'/blog/keep-your-place-when-switching-languages/"]')).toBeVisible();
+ await page.locator('.weekly nav a[href="'+prefix+'/weekly/017/"]').click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 017');
+ await page.locator('.weekly nav a[href="'+prefix+'/weekly/"]').click();
+ await expect(page.locator('.weekly header')).toContainText('ISSUE 018');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

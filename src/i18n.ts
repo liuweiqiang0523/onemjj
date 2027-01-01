@@ -233,6 +233,8 @@ export function localizedToolGuide(id: string, locale: Locale): any | undefined 
 }
 
 const tags: Record<string, [string, string, string]> = {
+  多语言: ['多語系', 'Multilingual sites', '多言語対応'],
+  自动翻译: ['自動翻譯', 'Automatic translation', '自動翻訳'],
   'AI 生图': ['AI 生圖', 'AI image generation', 'AI 画像生成'],
   依赖管理: ['相依套件管理', 'Dependencies', '依存関係の管理'],
   图像处理: ['影像處理', 'Image processing', '画像処理'],

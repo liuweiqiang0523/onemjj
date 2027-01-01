@@ -138,6 +138,11 @@ test('localized posts overlay by slug and translate labels', () => {
   const out = localizePosts(posts, [{ slug: 'a', title: 'Title', excerpt: 'Excerpt', content: 'Body text here' }], 'en');
   assert.equal(out[0].title, 'Title');
   assert.notEqual(out[0].category, '技术');
+  const labels = [{ slug: 'article', tags: ['多语言', '自动翻译'] }];
+  for (const locale of ['zh-TW', 'en', 'ja'] as const) {
+    const localized = localizePosts(labels, [], locale);
+    for (const tag of localized[0].tags) assert.ok(!labels[0].tags.includes(tag));
+  }
   assert.equal(localizePosts(posts, [], 'zh-CN'), posts);
 });
 

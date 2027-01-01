@@ -316,25 +316,25 @@
     }
   ],
   "weekly": {
-    "issue": "017",
-    "date": "2026-12-31",
-    "headlineTag": "工程小报 · 自托管",
-    "headlineTitle": "备份交给 Mac mini，等闹钟响一次再说",
-    "headlineBody": "Codex、Hermes、Orca 和几台机器上的 Bot 都搬到 Mac mini 了。轮到交接备份，我忍住没点「立即运行」。手动跑通也看不出旧端会不会再跑一遍。等到点一查，Mac 一次，旧端零次，当天只有一份新快照。",
+    "issue": "018",
+    "date": "2027-01-01",
+    "headlineTag": "工程小报 · 多语言",
+    "headlineTitle": "我点了「简体」，怎么还是日文？",
+    "headlineBody": "我把鼠标停在「简体」上，浏览器左下角显示的竟是当前页。原来，简中链接本来就不带语言前缀，给站内链接补前缀的那一步，又好心把日文补了回去。",
     "sections": [
       {
-        "title": "同一个技能名，正文却有好几版",
-        "body": "NAS 上数出 202 个技能名，按正文一分却有 244 个版本。我都存起来备查，没替新 Bot 自动启用。两台服务器上的 115 条 Codex 会话、14 条 Orca 聊天也一起归档了。"
+        "title": "点快一点，试试能不能回到原来那一节",
+        "body": "菜单已经出来，页面还没加载完。这时换语言，文章没变，刚才那一节却找不到了。后来我专门拦住主脚本，检查最先出现的菜单有没有带上锚点。"
       },
       {
-        "title": "恢复了文件，没重装 NAS",
-        "body": "我在隔离目录恢复了 400/400 个文件，检查了 7 个 SQLite 库，完整解码了 PostgreSQL 备份。这一轮没做整机恢复。以后 Mac 离线，NAS 自己的任务还会跑，交给 Mac 的那部分就得等了。"
+        "title": "192 次切换也查不出的错",
+        "body": "桌面和模拟手机视口里的切换测试能查链接，却看不出日文稿里有个词，前半截是片假名，后半截还是英文。全文里留了这个例子，还有一张可以换语言对照的小表。"
       }
     ],
     "links": [
       {
-        "label": "我用一台 Mac mini 管理四台机器 →",
-        "url": "/blog/mac-mini-four-machines/"
+        "label": "切换语言后，我还想接着读刚才那一段 →",
+        "url": "/blog/keep-your-place-when-switching-languages/"
       }
     ]
   },
@@ -1045,6 +1045,29 @@
         {
           "label": "TeleDeck 群聊日报：没图就发完整文字 →",
           "url": "/blog/teledeck-sumplus-poster-delivery/"
+        }
+      ]
+    },
+    {
+      "issue": "017",
+      "date": "2026-12-31",
+      "headlineTag": "工程小报 · 自托管",
+      "headlineTitle": "备份交给 Mac mini，等闹钟响一次再说",
+      "headlineBody": "Codex、Hermes、Orca 和几台机器上的 Bot 都搬到 Mac mini 了。轮到交接备份，我忍住没点「立即运行」。手动跑通也看不出旧端会不会再跑一遍。等到点一查，Mac 一次，旧端零次，当天只有一份新快照。",
+      "sections": [
+        {
+          "title": "同一个技能名，正文却有好几版",
+          "body": "NAS 上数出 202 个技能名，按正文一分却有 244 个版本。我都存起来备查，没替新 Bot 自动启用。两台服务器上的 115 条 Codex 会话、14 条 Orca 聊天也一起归档了。"
+        },
+        {
+          "title": "恢复了文件，没重装 NAS",
+          "body": "我在隔离目录恢复了 400/400 个文件，检查了 7 个 SQLite 库，完整解码了 PostgreSQL 备份。这一轮没做整机恢复。以后 Mac 离线，NAS 自己的任务还会跑，交给 Mac 的那部分就得等了。"
+        }
+      ],
+      "links": [
+        {
+          "label": "我用一台 Mac mini 管理四台机器 →",
+          "url": "/blog/mac-mini-four-machines/"
         }
       ]
     }
