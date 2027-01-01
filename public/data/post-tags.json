@@ -1,0 +1,398 @@
+{
+  "多语言": [
+    "多语言",
+    "多語系",
+    "Multilingual sites",
+    "多言語対応"
+  ],
+  "自动翻译": [
+    "自动翻译",
+    "自動翻譯",
+    "Automatic translation",
+    "自動翻訳"
+  ],
+  "AI 生图": [
+    "AI 生图",
+    "AI 生圖",
+    "AI image generation",
+    "AI 画像生成"
+  ],
+  "依赖管理": [
+    "依赖管理",
+    "相依套件管理",
+    "Dependencies",
+    "依存関係の管理"
+  ],
+  "图像处理": [
+    "图像处理",
+    "影像處理",
+    "Image processing",
+    "画像処理"
+  ],
+  "备份恢复": [
+    "备份恢复",
+    "備份還原",
+    "Backup and restore",
+    "バックアップと復元"
+  ],
+  "群聊总结": [
+    "群聊总结",
+    "群組摘要",
+    "Group chat summaries",
+    "グループの要約"
+  ],
+  "生图": [
+    "生图",
+    "生圖",
+    "Image generation",
+    "画像生成"
+  ],
+  "自动化": [
+    "自动化",
+    "自動化",
+    "Automation",
+    "自動化"
+  ],
+  "观影档案": [
+    "观影档案",
+    "觀影紀錄",
+    "Viewing history",
+    "視聴記録"
+  ],
+  "迁移": [
+    "迁移",
+    "移轉",
+    "Migration",
+    "移行"
+  ],
+  "备份": [
+    "备份",
+    "備份",
+    "Backup",
+    "バックアップ"
+  ],
+  "工程实践": [
+    "工程实践",
+    "工程實務",
+    "Engineering",
+    "開発の実践"
+  ],
+  "共享记忆": [
+    "共享记忆",
+    "共用記憶",
+    "Shared memory",
+    "共有メモリ"
+  ],
+  "安全运维": [
+    "安全运维",
+    "安全維運",
+    "Secure operations",
+    "安全な運用"
+  ],
+  "反向代理": [
+    "反向代理",
+    "反向代理",
+    "Reverse proxy",
+    "リバースプロキシ"
+  ],
+  "自动化配置": [
+    "自动化配置",
+    "自動化設定",
+    "Configuration automation",
+    "設定の自動化"
+  ],
+  "测试": [
+    "测试",
+    "測試",
+    "Testing",
+    "テスト"
+  ],
+  "小组件": [
+    "小组件",
+    "小工具",
+    "Widgets",
+    "ウィジェット"
+  ],
+  "安全边界": [
+    "安全边界",
+    "安全邊界",
+    "Security boundaries",
+    "セキュリティ境界"
+  ],
+  "联通": [
+    "联通",
+    "中國聯通",
+    "China Unicom",
+    "中国聯通"
+  ],
+  "安全审计": [
+    "安全审计",
+    "安全稽核",
+    "Security audit",
+    "セキュリティ監査"
+  ],
+  "隐私边界": [
+    "隐私边界",
+    "隱私界線",
+    "Privacy boundaries",
+    "プライバシーの境界"
+  ],
+  "架构实践": [
+    "架构实践",
+    "架構實務",
+    "Architecture",
+    "設計と実装"
+  ],
+  "安全": [
+    "安全",
+    "安全",
+    "Security",
+    "セキュリティ"
+  ],
+  "部署记录": [
+    "部署记录",
+    "部署紀錄",
+    "Deployment notes",
+    "デプロイ記録"
+  ],
+  "AI": [
+    "AI",
+    "AI",
+    "AI",
+    "AI"
+  ],
+  "Basic Auth": [
+    "Basic Auth",
+    "Basic Auth",
+    "Basic Auth",
+    "Basic Auth"
+  ],
+  "Bot API": [
+    "Bot API",
+    "Bot API",
+    "Bot API",
+    "Bot API"
+  ],
+  "CI/CD": [
+    "CI/CD",
+    "CI/CD",
+    "CI/CD",
+    "CI/CD"
+  ],
+  "ChatGPT": [
+    "ChatGPT",
+    "ChatGPT",
+    "ChatGPT",
+    "ChatGPT"
+  ],
+  "Cloudflare": [
+    "Cloudflare",
+    "Cloudflare",
+    "Cloudflare",
+    "Cloudflare"
+  ],
+  "Codex": [
+    "Codex",
+    "Codex",
+    "Codex",
+    "Codex"
+  ],
+  "Docker": [
+    "Docker",
+    "Docker",
+    "Docker",
+    "Docker"
+  ],
+  "ESLint": [
+    "ESLint",
+    "ESLint",
+    "ESLint",
+    "ESLint"
+  ],
+  "Egern": [
+    "Egern",
+    "Egern",
+    "Egern",
+    "Egern"
+  ],
+  "Emby": [
+    "Emby",
+    "Emby",
+    "Emby",
+    "Emby"
+  ],
+  "FFmpeg": [
+    "FFmpeg",
+    "FFmpeg",
+    "FFmpeg",
+    "FFmpeg"
+  ],
+  "Hermes": [
+    "Hermes",
+    "Hermes",
+    "Hermes",
+    "Hermes"
+  ],
+  "Hermes Agent": [
+    "Hermes Agent",
+    "Hermes Agent",
+    "Hermes Agent",
+    "Hermes Agent"
+  ],
+  "LLM": [
+    "LLM",
+    "LLM",
+    "LLM",
+    "LLM"
+  ],
+  "MCP": [
+    "MCP",
+    "MCP",
+    "MCP",
+    "MCP"
+  ],
+  "MTProto": [
+    "MTProto",
+    "MTProto",
+    "MTProto",
+    "MTProto"
+  ],
+  "Mac mini": [
+    "Mac mini",
+    "Mac mini",
+    "Mac mini",
+    "Mac mini"
+  ],
+  "Magpie": [
+    "Magpie",
+    "Magpie",
+    "Magpie",
+    "Magpie"
+  ],
+  "Markdown": [
+    "Markdown",
+    "Markdown",
+    "Markdown",
+    "Markdown"
+  ],
+  "Monolith": [
+    "Monolith",
+    "Monolith",
+    "Monolith",
+    "Monolith"
+  ],
+  "NAS": [
+    "NAS",
+    "NAS",
+    "NAS",
+    "NAS"
+  ],
+  "Node.js": [
+    "Node.js",
+    "Node.js",
+    "Node.js",
+    "Node.js"
+  ],
+  "OneMJJ": [
+    "OneMJJ",
+    "OneMJJ",
+    "OneMJJ",
+    "OneMJJ"
+  ],
+  "OpenAI Compatible": [
+    "OpenAI Compatible",
+    "OpenAI Compatible",
+    "OpenAI Compatible",
+    "OpenAI Compatible"
+  ],
+  "Orca": [
+    "Orca",
+    "Orca",
+    "Orca",
+    "Orca"
+  ],
+  "SQLite": [
+    "SQLite",
+    "SQLite",
+    "SQLite",
+    "SQLite"
+  ],
+  "SSH": [
+    "SSH",
+    "SSH",
+    "SSH",
+    "SSH"
+  ],
+  "SaveXTube": [
+    "SaveXTube",
+    "SaveXTube",
+    "SaveXTube",
+    "SaveXTube"
+  ],
+  "SumPlus": [
+    "SumPlus",
+    "SumPlus",
+    "SumPlus",
+    "SumPlus"
+  ],
+  "TeleDeck": [
+    "TeleDeck",
+    "TeleDeck",
+    "TeleDeck",
+    "TeleDeck"
+  ],
+  "Telegram": [
+    "Telegram",
+    "Telegram",
+    "Telegram",
+    "Telegram"
+  ],
+  "Tunnel": [
+    "Tunnel",
+    "Tunnel",
+    "Tunnel",
+    "Tunnel"
+  ],
+  "TypeScript": [
+    "TypeScript",
+    "TypeScript",
+    "TypeScript",
+    "TypeScript"
+  ],
+  "cloudflared": [
+    "cloudflared",
+    "cloudflared",
+    "cloudflared",
+    "cloudflared"
+  ],
+  "iOS": [
+    "iOS",
+    "iOS",
+    "iOS",
+    "iOS"
+  ],
+  "macOS": [
+    "macOS",
+    "macOS",
+    "macOS",
+    "macOS"
+  ],
+  "nginx": [
+    "nginx",
+    "nginx",
+    "nginx",
+    "nginx"
+  ],
+  "npm": [
+    "npm",
+    "npm",
+    "npm",
+    "npm"
+  ],
+  "自托管": [
+    "自托管",
+    "自架",
+    "Self-hosted",
+    "セルフホスト"
+  ]
+}

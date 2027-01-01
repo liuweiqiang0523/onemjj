@@ -501,7 +501,7 @@ function postCard(post: Post) {
     <span class="post-card-meta"><em>${escapeHtml(post.category)}</em><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date.replaceAll('-', '.'))}</time></span>
     <b>${escapeHtml(post.title)}</b>
     <small>${escapeHtml(post.excerpt)}</small>
-    <span class="post-card-tags">${post.tags.slice(0, 4).map(tag => `<i>${escapeHtml(tag)}</i>`).join('')}<u>${post.readMinutes} 分钟</u></span>
+    <span class="post-card-tags">${post.tags.slice(0, 4).map(tag => `<i data-post-tag>${escapeHtml(tag)}</i>`).join('')}<u>${post.readMinutes} 分钟</u></span>
   </a>`;
 }
 
@@ -535,7 +535,7 @@ function renderPost() {
       <div class="post-meta">
         <time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date.replaceAll('-', '.'))}</time>
         <span>约 ${post.readMinutes} 分钟阅读</span>
-        <span class="post-tag-row">${post.tags.map(tag => `<i>${escapeHtml(tag)}</i>`).join('')}</span>
+        <span class="post-tag-row">${post.tags.map(tag => `<i data-post-tag>${escapeHtml(tag)}</i>`).join('')}</span>
       </div>
     </header>
     ${renderPostEvidence(post, locale)}

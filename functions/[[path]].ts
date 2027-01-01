@@ -377,7 +377,7 @@ function seoContentZh(path: string, data: any, allPosts: any[] = [], params = ne
       return `<article>
 <h1>${titleAnchors}${esc(post.title)}</h1>
 <p>${esc(post.excerpt ?? '')}</p>
-<p>${esc(post.category ?? '')} · ${esc(post.date ?? '')} · 约 ${esc(post.readMinutes ?? '')} 分钟阅读${Array.isArray(post.tags) && post.tags.length ? ` · 标签：${post.tags.map((t: string) => esc(t)).join('、')}` : ''}</p>
+<p>${esc(post.category ?? '')} · ${esc(post.date ?? '')} · 约 ${esc(post.readMinutes ?? '')} 分钟阅读${Array.isArray(post.tags) && post.tags.length ? ` · 标签：${post.tags.map((t: string) => '<i data-post-tag>' + esc(t) + '</i>').join('、')}` : ''}</p>
 ${renderPostEvidence(post, locale)}
 ${renderToc(headings)}
 <div class="post-body">${html}</div>
@@ -621,12 +621,13 @@ export async function onRequest({ request, env, next }: { request: Request; env:
     const shell = await env.ASSETS.fetch(new URL('/index.html', url));
     const html = await shell.text();
     let data = await siteData(env, url);
-    let posts = allPosts;
+    let translated: Awaited<ReturnType<typeof loadLocalePosts>> = [];
     if (locale !== 'zh-CN') {
       await loadDictionaries(env, url);
       data = localizeSiteData(data, locale);
-      posts = localizePosts(allPosts, await loadLocalePosts(env, url, locale), locale);
+      translated = await loadLocalePosts(env, url, locale);
     }
+    const posts = localizePosts(allPosts, translated, locale);
     return new Response(injectSeo(html, path, data, posts, url.searchParams, locale), {
       status: shell.status,
       headers: {

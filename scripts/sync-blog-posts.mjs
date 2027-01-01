@@ -119,7 +119,11 @@ async function main() {
   const originals = data['zh-CN'];
   const sitemap = await readFile(SITEMAP_PATH, 'utf8');
   if (process.argv.includes('--check')) {
-    const ready = originals.every(post => publicPost(post) && complete(post) && validDate(post.date) && Array.isArray(post.tags)
+    const labels = JSON.parse(await readFile(new URL('../public/data/post-tags.json', import.meta.url), 'utf8'));
+    const translated = tag => typeof tag === 'string' && tag.trim() && Object.hasOwn(labels, tag)
+      && Array.isArray(labels[tag]) && labels[tag].length === localeNames.length
+      && labels[tag].every(value => typeof value === 'string' && value.trim());
+    const ready = originals.every(post => publicPost(post) && complete(post) && validDate(post.date) && Array.isArray(post.tags) && post.tags.every(translated)
       && /^[a-z0-9][a-z0-9-]*$/i.test(post.slug) && !LEGACY_BLOG_PATHS.has('/blog/' + post.slug + '/'))
       && localeNames.every(lang => data[lang].length === originals.length && originals.every(post => {
         const row = data[lang].find(item => item.slug === post.slug);

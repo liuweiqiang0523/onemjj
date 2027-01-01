@@ -141,6 +141,7 @@ test('localized posts overlay by slug and translate labels', () => {
   const labels = [{ slug: 'article', tags: ['多语言', '自动翻译'] }];
   for (const locale of ['zh-TW', 'en', 'ja'] as const) {
     const localized = localizePosts(labels, [], locale);
+    assert.deepEqual((localized[0] as {sourceTags?: string[]}).sourceTags, labels[0].tags);
     for (const tag of localized[0].tags) assert.ok(!labels[0].tags.includes(tag));
   }
   assert.equal(localizePosts(posts, [], 'zh-CN'), posts);

@@ -12,6 +12,7 @@
 
 import { escapeHtml, renderMarkdown } from './markdown';
 import anchors from './post-anchors.json';
+import tagLabels from '../public/data/post-tags.json';
 
 export type Locale = 'zh-CN' | 'zh-TW' | 'en' | 'ja';
 export type TranslatedLocale = Exclude<Locale, 'zh-CN'>;
@@ -162,7 +163,9 @@ export function localizeLinks(html: string, locale: Locale): string {
 export function translateHtml(html: string, locale: Locale): string {
   if (locale === 'zh-CN' || !html) return localizeLinks(html, locale);
   const protectedParts: string[] = [];
-  let result = html.replace(/(<div class="post-body">)([\s\S]*?)(?=<\/div>)|((?:value|data-cat|data-copy|id|href(?=="#))=")([^"]*)(?=")|(<code[^>]*>)([^<]*)(?=<\/code>)/g,
+  const protectedHtml = html.replace(/<i data-post-tag>[^<]*<\/i>/g,
+    match => '\x00' + (protectedParts.push(match) - 1) + '\x00');
+  let result = protectedHtml.replace(/(<div class="post-body">)([\s\S]*?)(?=<\/div>)|((?:value|data-cat|data-copy|id|href(?=="#))=")([^"]*)(?=")|(<code[^>]*>)([^<]*)(?=<\/code>)/g,
     (match, body, markdown, attribute, value, code, command) => {
       if (code && (command === '内容介绍 · 非实时可用性监测' || command === 'curl ... | sh')) return match;
       if (attribute && (attribute === 'id="' || attribute === 'href="') && !/\p{Script=Han}/u.test(value)) return match;
@@ -232,34 +235,8 @@ export function localizedToolGuide(id: string, locale: Locale): any | undefined 
   return dataDictionary.site?.toolGuides?.[id]?.[locale];
 }
 
-const tags: Record<string, [string, string, string]> = {
-  多语言: ['多語系', 'Multilingual sites', '多言語対応'],
-  自动翻译: ['自動翻譯', 'Automatic translation', '自動翻訳'],
-  'AI 生图': ['AI 生圖', 'AI image generation', 'AI 画像生成'],
-  依赖管理: ['相依套件管理', 'Dependencies', '依存関係の管理'],
-  图像处理: ['影像處理', 'Image processing', '画像処理'],
-  备份恢复: ['備份還原', 'Backup and restore', 'バックアップと復元'],
-  群聊总结: ['群組摘要', 'Group chat summaries', 'グループの要約'],
-  生图: ['生圖', 'Image generation', '画像生成'],
-  自动化: ['自動化', 'Automation', '自動化'],
-  观影档案: ['觀影紀錄', 'Viewing history', '視聴記録'],
-  迁移: ['移轉', 'Migration', '移行'],
-  备份: ['備份', 'Backup', 'バックアップ'],
-  工程实践: ['工程實務', 'Engineering', '開発の実践'],
-  共享记忆: ['共用記憶', 'Shared memory', '共有メモリ'],
-  安全运维: ['安全維運', 'Secure operations', '安全な運用'],
-  反向代理: ['反向代理', 'Reverse proxy', 'リバースプロキシ'],
-  自动化配置: ['自動化設定', 'Configuration automation', '設定の自動化'],
-  测试: ['測試', 'Testing', 'テスト'],
-  小组件: ['小工具', 'Widgets', 'ウィジェット'],
-  安全边界: ['安全邊界', 'Security boundaries', 'セキュリティ境界'],
-  联通: ['中國聯通', 'China Unicom', '中国聯通'],
-  安全审计: ['安全稽核', 'Security audit', 'セキュリティ監査'],
-  隐私边界: ['隱私界線', 'Privacy boundaries', 'プライバシーの境界'],
-  架构实践: ['架構實務', 'Architecture', '設計と実装'],
-  安全: ['安全', 'Security', 'セキュリティ'],
-  部署记录: ['部署紀錄', 'Deployment notes', 'デプロイ記録'],
-};
+// Use the source tag as the identifier in every edition, including search.
+const tags = new Map<string, string[]>(Object.entries(tagLabels));
 
 export type LocalizedPostText = { slug: string; title: string; excerpt: string; content: string };
 
@@ -286,10 +263,12 @@ export function localizePosts<T extends Record<string, any>>(
   translated: LocalizedPostText[],
   locale: Locale,
 ): T[] {
-  if (locale === 'zh-CN') return posts;
+  const column = LOCALES.indexOf(locale);
+  if (locale === 'zh-CN' && posts.every(post => !Array.isArray(post.tags) ||
+    post.tags.every((tag: string) => (tags.get(tag)?.[column] ?? tag) === tag))) return posts;
   const bySlug = new Map(translated.map((post) => [post.slug, post]));
   return posts.map((post) => {
-    const overlay = bySlug.get(post.slug);
+    const overlay = locale === 'zh-CN' ? undefined : bySlug.get(post.slug);
     const clone: any = { ...post };
     if (overlay) {
       clone.title = overlay.title || clone.title;
@@ -299,7 +278,10 @@ export function localizePosts<T extends Record<string, any>>(
       clone.readMinutes = estimateReadMinutes(String(clone.content ?? ''), locale);
     }
     if (typeof clone.category === 'string') clone.category = translateText(clone.category, locale);
-    if (Array.isArray(clone.tags)) clone.tags = clone.tags.map((tag: string) => tags[tag]?.[LOCALES.indexOf(locale) - 1] ?? translateText(String(tag), locale));
+    if (Array.isArray(post.tags)) {
+      clone.sourceTags = post.tags;
+      clone.tags = post.tags.map((tag: string) => tags.get(tag)?.[column] ?? tag);
+    }
     return clone;
   });
 }
